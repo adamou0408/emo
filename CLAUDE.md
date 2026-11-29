@@ -163,3 +163,16 @@ AI 扮演對方陪練 → 教練回饋。受眾是職場的成長情境：對方
   `curl -s -X POST https://api.cloudflare.com/client/v4/accounts/6e40aedcc7035de56fd9ed7a02b0ef77/d1/database/b841d125-3dad-4bc8-a3d3-297ad1a4a5f8/query -H 'Content-Type: application/json' -d '{"sql":"SELECT kind, key, SUM(n) AS n FROM counts GROUP BY kind, key ORDER BY n DESC"}'`
   改了綁定或環境變數後，要重新部署（例如對 `/deployments` POST `branch=main`）才會生效。
   Cloudflare API 偶爾回 `971` 要求放慢速度，等幾十秒再試即可。
+
+## 飛輪銜接（由 adamou0408/bdinfo 主工作階段管理）
+
+- 產品：心靈健身房；產品線：AI 應用（見 bdinfo `docs/portfolio-overview.md`）
+- 規則來源：bdinfo `docs/flywheel/GOAL.md`、`docs/flywheel/new-project.md`。和本檔衝突時，以本 repo 自己的規則為準，並回報主工作階段。
+- Adam 要做的事：寫在 bdinfo `docs/OWNER-TODO.md`，本 repo 不另開清單。
+- 網址、金鑰名稱、費用：登記在 bdinfo `docs/flywheel/resources.md`（只記名稱，不記值）。
+- 工作方式：由主工作階段開子工作階段處理，分支 `claude/<主題>`；完成寫 `docs/handoff/<主題>.md`，並用 send_message 回報開出你的主工作階段。
+- 合併：合併前問 Adam（Adam 可在 bdinfo OWNER-TODO 個別授權 AI 自行合併）。
+- 部署：emo.aixmoment.com（Cloudflare Pages＋D1，邀請制）
+- 健康檢查：https://emo.aixmoment.com
+- 對外：只寫 Adam、詔雲科技 / aixmoment；不寫客戶、機關、競品、Adam 任職公司名稱；示範資料一律虛構；`.env` 與金鑰不進版控。
+- 回覆 Adam 用繁體中文，需要決定的事用選擇題（最多 4 題，建議放第一個）。
