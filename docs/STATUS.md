@@ -11,6 +11,7 @@
 
 ## 現況
 - 頁尾導流連結：PR adamou0408/emo#3。
+- 頁面瀏覽計數接上 biz.aixmoment.com（t.js，只送路徑不含 query）：見 docs/handoff/biz-intake.md。本站目前沒有 CSP。
 - 講師合作包在 bdinfo docs/outreach/emo/，等 Adam 給講師名單。
 
 ## 下一步
