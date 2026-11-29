@@ -233,6 +233,8 @@ textarea, .code-form input {
 .avatar { display: block; width: 64px; height: 64px; flex: none; }
 .avatar.small { width: 36px; height: 36px; }
 .back { display: inline-block; min-height: 44px; line-height: 44px; color: var(--accent); font-weight: 700; text-decoration: none; }
+.made-by { margin-top: 32px; text-align: center; font-size: .8rem; }
+.made-by a { display: inline-block; min-height: 44px; line-height: 44px; color: var(--ink-soft); text-decoration: none; }
 .guide-link { display: block; text-align: center; margin-top: 16px; min-height: 44px; line-height: 44px; color: var(--accent); font-weight: 700; text-decoration: none; }
 .companion {
   background: var(--surface);
