@@ -166,12 +166,14 @@ AI 扮演對方陪練 → 教練回饋。受眾是職場的成長情境：對方
 
 ## 飛輪銜接（由 adamou0408/bdinfo 主工作階段管理）
 
+- **接手先讀 `docs/STATUS.md`**（目前狀態與下一步），做完更新它。
+
 - 產品：心靈健身房；產品線：AI 應用（見 bdinfo `docs/portfolio-overview.md`）
 - 規則來源：bdinfo `docs/flywheel/GOAL.md`、`docs/flywheel/new-project.md`。和本檔衝突時，以本 repo 自己的規則為準，並回報主工作階段。
 - Adam 要做的事：寫在 bdinfo `docs/OWNER-TODO.md`，本 repo 不另開清單。
 - 網址、金鑰名稱、費用：登記在 bdinfo `docs/flywheel/resources.md`（只記名稱，不記值）。
 - 工作方式：由主工作階段開子工作階段處理，分支 `claude/<主題>`；完成寫 `docs/handoff/<主題>.md`，並用 send_message 回報開出你的主工作階段。
-- 合併：合併前問 Adam（Adam 可在 bdinfo OWNER-TODO 個別授權 AI 自行合併）。
+- 合併：AI 驗證後可自行合併（Adam 2026-11-29 決策單）；照本 repo 自己的驗證規則跑完才合併。
 - 部署：emo.aixmoment.com（Cloudflare Pages＋D1，邀請制）
 - 健康檢查：https://emo.aixmoment.com
 - 對外：只寫 Adam、詔雲科技 / aixmoment；不寫客戶、機關、競品、Adam 任職公司名稱；示範資料一律虛構；`.env` 與金鑰不進版控。
