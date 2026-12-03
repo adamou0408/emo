@@ -179,3 +179,7 @@ AI 扮演對方陪練 → 教練回饋。受眾是職場的成長情境：對方
 - 健康檢查：https://emo.aixmoment.com
 - 對外：只寫 Adam、詔雲科技 / aixmoment；不寫客戶、機關、競品、Adam 任職公司名稱；示範資料一律虛構；`.env` 與金鑰不進版控。
 - 回覆 Adam 用繁體中文，需要決定的事用選擇題（最多 4 題，建議放第一個）。
+
+<!-- flywheel:begin（由 fly 管理，請勿手改；移除請執行 fly uninstall） -->
+@AGENTS.md
+<!-- flywheel:end -->
