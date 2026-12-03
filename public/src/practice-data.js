@@ -6,6 +6,7 @@ export const MAX_CHARS = 500; // 每則訊息最多幾個字
 export const MAX_SITUATION_CHARS = 600; // 描述狀況最多幾個字
 export const MAX_BRIEF_CHARS = 300; // 狀況卡每一欄、刻意練重點、重點描述最多幾個字
 export const MAX_SHORT_LINE_CHARS = 120; // 開場動作、快速題的反應這類短句的上限
+export const MAX_OPENERS = 3; // 對練第一句可點選的開場說法數量
 export const MAX_CARRY_CHARS = 120; // 「帶進真實對話」小抄每一句的上限
 
 // 狀況卡的欄位：前端顯示順序、後端驗證與提示都用這份。

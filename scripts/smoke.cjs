@@ -95,6 +95,7 @@ const PORT = 5174;
       assert.equal(await page.locator('.dimension').count(), 5, '五個維度');
       assert.ok(await page.locator('#pr-brief').isDisabled(), '什麼都沒選、沒寫時不能送出');
       const pick = (dim, option) => page.locator(`[data-dim="${dim}"][data-option="${option}"]`).tap();
+      assert.ok(await page.locator('[data-dim="relation"][data-option="other"]').isVisible(), '清單外的對象可以選「其他人」');
       await pick('relation', 'report');
       assert.ok(await page.locator('#pr-brief').isDisabled(), '只選跟誰談還不夠');
       await pick('topic', 'delivery');
@@ -102,6 +103,13 @@ const PORT = 5174;
       await pick('work', 'tech');
       await pick('work', 'tech');
       assert.equal(await page.locator('[data-dim="work"][aria-pressed="true"]').count(), 0, '再點一次取消');
+      // 全部重選：清掉所有點選，按鈕消失；再選回來
+      await page.locator('#pr-dims-clear').tap();
+      assert.equal(await page.locator('.dimension [aria-pressed="true"]').count(), 0, '全部重選後沒有選項');
+      assert.equal(await page.locator('#pr-dims-clear').count(), 0, '沒有選項時不顯示重選');
+      assert.ok(await page.locator('#pr-brief').isDisabled());
+      await pick('relation', 'report');
+      await pick('topic', 'delivery');
       await pick('work', 'sales');
       await pick('companion', 'anxiety');
       await pick('goal', 'agreement');
@@ -126,11 +134,25 @@ const PORT = 5174;
       assert.match(await page.locator('[data-brief="state"] .who-chip').textContent(), /他的小旋（焦慮）/);
       await shot('3-brief');
       await noOverflow('狀況卡');
+      // 從狀況卡回去改選項，點選還在
+      await page.locator('#pr-back-describe').tap();
+      assert.equal(await page.locator('[data-dim="relation"][data-option="report"]').getAttribute('aria-pressed'), 'true', '回去改時點選還在');
+      await page.locator('#pr-brief').tap();
+      await page.locator('#pr-brief-card').waitFor();
 
       // 對練：語氣不同，部屬反應不同
       await page.locator('#pr-start').tap();
       assert.match(await page.locator('.stage').textContent(), /抱著筆電/);
       assert.equal(await page.locator('#pr-focus').count(), 0, '第一次練沒有刻意練的重點');
+
+      // 第一句可以點選開場說法，放進輸入框再改；說了第一句之後就不再出現
+      assert.equal(await page.locator('#pr-openers .opener').count(), 3, '三種開場說法');
+      await shot('4c-openers');
+      await noOverflow('開場說法');
+      await page.locator('#pr-openers .opener').nth(1).tap();
+      assert.equal(await page.inputValue('#pr-say'), MOCK_BRIEF.openers[1]);
+      assert.ok(!(await page.locator('#pr-send').isDisabled()), '點了說法就能送出');
+      await page.fill('#pr-say', '');
 
       // 對練中可以展開狀況卡，不用離開對話；重畫後仍保持展開
       const peekOpen = () => page.locator('#pr-brief-peek').evaluate((el) => el.open);
@@ -143,6 +165,7 @@ const PORT = 5174;
       await shot('4b-brief-peek');
       await noOverflow('對練中的狀況卡');
       assert.match(await say('你到底為什麼又晚了！'), /怪我/, '被逼急時應該防衛');
+      assert.equal(await page.locator('#pr-openers').count(), 0, '說了第一句後不再提供開場說法');
       assert.equal(await peekOpen(), true, '送出一句、他回覆之後仍是展開的');
       await page.locator('#pr-brief-peek summary').tap();
       assert.equal(await peekOpen(), false);

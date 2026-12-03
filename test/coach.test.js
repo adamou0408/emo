@@ -36,6 +36,7 @@ const BRIEF = {
   blindSpot: MOCK_BRIEF.blind_spot,
   risk: '',
   opening: MOCK_BRIEF.opening,
+  openers: MOCK_BRIEF.openers,
   companion: 'anxiety',
 };
 const SETUP = { situation: '他負責的報表晚了一週，每次問都說快好了。', brief: BRIEF };
@@ -75,7 +76,7 @@ test('狀況卡請求：用點選的情境與描述現場生成，要求固定�
   assert.equal(req.model, 'claude-opus-5-5');
   assert.equal(req.fallbacks, 'default');
   assert.equal(req.output_config.effort, 'medium');
-  assert.deepEqual(req.output_config.format.schema.required, ['signal', 'title', 'person', 'state', 'blind_spot', 'risk', 'opening', 'companion']);
+  assert.deepEqual(req.output_config.format.schema.required, ['signal', 'title', 'person', 'state', 'blind_spot', 'risk', 'opening', 'openers', 'companion']);
   assert.deepEqual(req.output_config.format.schema.properties.companion.enum, ['anger', 'anxiety', 'sadness', 'tired', 'joy', 'calm']);
   assert.match(req.system[0].text, /小旋（焦慮）/, '提示要用情緒小夥伴的語言');
   assert.match(req.messages[0].content, /他來一年了，產出一直跟不上/);
@@ -132,6 +133,11 @@ test('狀況卡解析：欄位齊全才算數，風險可以留空', () => {
   assert.throws(() => parseBrief(jsonReply({ signal: 'none', ...MOCK_BRIEF, person: '' })), { code: 'upstream' });
   assert.throws(() => parseBrief(jsonReply({ ...MOCK_BRIEF })), { code: 'upstream' });
   assert.equal(parseBrief(jsonReply({ signal: 'none', ...MOCK_BRIEF, companion: 'nobody' })).brief.companion, '');
+  // 開場說法：最多 3 句、去掉空白與非字串；缺了不影響狀況卡
+  const many = parseBrief(jsonReply({ signal: 'none', ...MOCK_BRIEF, openers: ['一', '  ', 42, '二', '三', '四'] }));
+  assert.deepEqual(many.brief.openers, ['一', '二', '三']);
+  assert.deepEqual(parseBrief(jsonReply({ signal: 'none', ...MOCK_BRIEF, openers: undefined })).brief.openers, []);
+  assert.throws(() => parseBrief(jsonReply({ signal: 'none', ...MOCK_BRIEF, openers: ['我不想活了'] })), { code: 'upstream' });
   assert.deepEqual(parseBrief(jsonReply({ signal: 'crisis', title: '', person: '', state: '', blind_spot: '', risk: '', opening: '' })), { signal: 'crisis' });
 });
 
@@ -223,6 +229,7 @@ test('對話格式不對時拒絕：要由主管開始、輪流、最後一句�
   assert.throws(() => validateSetup({ situation: '有狀況', brief: { ...BRIEF, person: 42 } }), { code: 'bad_request' });
   assert.throws(() => validateSetup({ situation: '有狀況', brief: { ...BRIEF, companion: 'nobody' } }), { code: 'bad_request' });
   assert.equal(validateSetup({ situation: '有狀況', brief: { ...BRIEF, companion: undefined } }).brief.companion, '');
+  assert.equal(validateSetup(SETUP).brief.openers, undefined, '開場說法只給畫面用，後端不收');
 });
 
 test('超過上限時後端回友善訊息，而且不呼叫 AI', async () => {

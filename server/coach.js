@@ -8,6 +8,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import {
   BRIEF_FIELDS,
   MAX_BRIEF_CHARS,
+  MAX_OPENERS,
   MAX_CARRY_CHARS,
   MAX_CHARS,
   MAX_SHORT_LINE_CHARS,
@@ -201,6 +202,7 @@ export function buildBriefSystem(dims = {}) {
 
 ## 要寫的內容（台灣慣用的繁體中文，對使用者用「你」，對${them}用「他」）
 - title：這場對話的名稱，12 到 20 字，例如「表現不如預期，要坦白談去留」。
+- 使用者沒點選對象，或點選「${getOption('relation', 'other').label}」時，從描述判斷他是誰（例如跨部門主管、廠商窗口），title 與 person 照這個身分寫；描述裡也沒寫，就當成一般的職場談話對象。
 - person：他是什麼樣的人、被這樣談時通常會怎麼反應。根據使用者的描述與點選的情境合理推想，2 到 3 句；描述很少時，依點選的情境補上合理、常見的細節。
 - state：他現在可能在想什麼、在意什麼、擔心什麼。2 到 3 句。
 - person 和 state 要分清楚事實和推想：來自使用者描述或點選的內容，寫成「你提到他……」；描述裡沒有、是你推想的（包括描述很少時補上的細節），一律用「可能」「也許」「如果他是……的人，通常會……」標出來，不寫成定論。
@@ -210,6 +212,7 @@ export function buildBriefSystem(dims = {}) {
   三、使用者點選了「${getDimension('goal').question}」（想要的結果）時，blind_spot 要寫在這個目標下最容易卡住的地方。例如選了「${getOption('goal', 'accept').label}」，就提醒先想清楚哪些可以商量、哪些不行；選了「${getOption('goal', 'reason').label}」，就提醒少下結論、多留空間讓他說。
 - risk：如果這段對話涉及去留、調職、懲處、調薪、加班、請假、性別或懷孕等，用 1 到 2 句提醒開口前要先跟人資確認的程序或法規（例如勞動基準法對資遣的要求）。沒有這類風險就填空字串。
 - opening：對話開始時他的樣子，用括號寫一個動作或表情，可以接一句他的開場話，最多 40 字。
+- openers：給使用者的三種開場第一句，讓他不知道怎麼開口時可以點一句再改。用使用者的口吻（「我」），口語、自然，每句最多 40 字，三句走不同方向：一句先關心或肯定他、一句直接說你看到的事實、一句先問他的看法。不要寫成完美的標準答案，也不要重提讓人難受的細節。
 - companion：他現在身上最明顯的情緒小夥伴，從下面挑一個 id；使用者已經點選的話就用那一位。state 裡可以用這位小夥伴的名字說明他在保護什麼，例如「他的小旋（焦慮）正在擔心……」。
 
 ## 情緒小夥伴（每個情緒都帶著一個訊息，都有它想保護的東西）
@@ -222,7 +225,7 @@ ${companionsForPrompt()}
 
 ## 安全訊號
 ${SAFETY_SIGNALS}
-signal 不是 "none" 時，其他欄位都填空字串，companion 填 "calm"。
+signal 不是 "none" 時，其他欄位都填空字串，openers 填空陣列，companion 填 "calm"。
 
 只輸出符合格式的 JSON。`;
 }
@@ -381,9 +384,10 @@ export const BRIEF_SCHEMA = {
     blind_spot: { type: 'string' },
     risk: { type: 'string' },
     opening: { type: 'string' },
+    openers: { type: 'array', items: { type: 'string' } },
     companion: { type: 'string', enum: COMPANION_IDS },
   },
-  required: ['signal', 'title', 'person', 'state', 'blind_spot', 'risk', 'opening', 'companion'],
+  required: ['signal', 'title', 'person', 'state', 'blind_spot', 'risk', 'opening', 'openers', 'companion'],
   additionalProperties: false,
 };
 
@@ -543,10 +547,13 @@ export function parseBrief(response) {
     blindSpot: str(data.blind_spot),
     risk: str(data.risk),
     opening: str(data.opening, MAX_SHORT_LINE_CHARS),
+    // 開場第一句的建議：只給畫面點選用，後端驗證狀況卡時不收（見 validateBrief）。
+    openers: (Array.isArray(data.openers) ? data.openers : [])
+      .map((v) => str(v, MAX_SHORT_LINE_CHARS).trim()).filter(Boolean).slice(0, MAX_OPENERS),
     companion: COMPANION_IDS.includes(data.companion) ? data.companion : '',
   };
   if (!brief.title || !brief.person || !brief.opening) throw new UpstreamError('upstream', MESSAGES.upstream);
-  if (hasCrisisSignal(Object.values(brief))) throw new UpstreamError('upstream', MESSAGES.upstream);
+  if (hasCrisisSignal([...Object.values(brief).filter((v) => typeof v === 'string'), ...brief.openers])) throw new UpstreamError('upstream', MESSAGES.upstream);
   return { signal, brief };
 }
 

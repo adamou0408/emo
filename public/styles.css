@@ -300,3 +300,45 @@ textarea, .code-form input {
 .brief-peek summary::-webkit-details-marker { display: none; }
 .brief-peek summary::before { content: '▸'; margin-right: 6px; }
 .brief-peek[open] summary::before { content: '▾'; }
+
+/* 描述頁：重選 */
+.dims-tools { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 4px 0 12px; }
+.dims-tools .hint { margin: 0; }
+.link-btn {
+  flex: none;
+  min-height: 36px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 對練第一句：可點選的開場說法 */
+.openers { margin: 12px 0 4px; }
+.openers .hint { margin: 0 0 6px; }
+.opener {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px 14px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  text-align: left;
+  line-height: 1.5;
+}
+.opener:active { border-color: var(--accent); }
+
+/* 回饋在手機上：意圖與影響上下排、做得好與可以調整同一張卡、卡片間距收緊 */
+.fb { padding: 14px 16px; margin-top: 12px; }
+.fb h2 { font-size: 1.05rem; }
+.fb-two { grid-template-columns: 1fr; gap: 10px; }
+.fb-two > div { padding: 2px 0 2px 12px; }
+.fb-two p, .fb li, .fb > p { line-height: 1.7; }
+.fb-points > div + div { margin-top: 14px; padding-top: 14px; border-top: 2px dashed var(--line); }
+.fb-points .good h2::before { content: "✓ "; color: #5E9C6E; }
+.fb-points .adjust h2::before { content: "→ "; color: var(--accent); }
+.fb ul { padding-left: 1.1em; }

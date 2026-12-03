@@ -16,6 +16,8 @@
 - **flywheel 0.5.1（core）已安裝（2026-12-03，Adam 同意）**：`.flywheel/`、`AGENTS.md`、`.claude/skills/fly-*`、`.claude/settings.json`（hook 與權限），CLAUDE.md 加標記區塊（原檔備份在 `.flywheel/backup/`）。check 指令設成 `npm test`。卸載：`python3 .flywheel/bin/flywheel.py uninstall`。下一個在本 repo 開的工作階段會由 flywheel 帶上手（fly-onboard）。
 - **開放使用（2026-12-03，Adam 決定）**：`ACCESS_CODE` 改成選用，沒設就不需要邀請碼（status 回 `codeRequired: false`，入口只顯示「開始練習」）。正式站要刪掉 Cloudflare Pages Production 的 `ACCESS_CODE` 才生效；費用由 Anthropic Console 對該金鑰設的每月花費上限控管。目前沒有每人次數限制，被大量呼叫時會先撞到花費上限、當月停用。
 
+- **朋友試用回饋（2026-12-03）已上線**：選項可全部重選、對練第一句可點選 3 種開場說法、回饋手機排版、「跟誰談」加「其他人」（範圍仍只限職場）。開場說法只用假 AI 測過，上線後留意真實品質。
+
 ## 下一步
 - **讓產品變好（Adam 2026-12-03 交給本 repo 的工作階段，用 flywheel 帶）**：先跑 fly-onboard（目的、階段、驗收），再挑改進項目。「好」的標準是使用者練完真的去談、談得比較好，不是使用次數。
   - bdinfo 顧問報告重點（docs/advisor/2026-12-03-emo-positioning.md）：流程完整、付費 0；本週約 11 位訪客、主要來自 Facebook；單場 API 成本推算 US$0.25–0.75（Opus）；建議定位「講師課堂工具」，開放使用當試用入口。
@@ -24,4 +26,4 @@
 
 ## 待同步回 bdinfo
 
-（目前沒有）
+- 2026-12-03 Adam 決定：心靈健身房「跟誰談」維持職場範圍，不加家人或伴侶，改加「其他人」。
