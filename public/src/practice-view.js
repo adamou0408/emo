@@ -30,7 +30,7 @@ let view = null;
 
 const ps = {
   step: 'intro', // intro | describe | brief | chat | feedback | records | crisis | drill
-  status: null, // null（還沒查）| 'loading' | { ready, missing, contribute }
+  status: null, // null（還沒查）| 'loading' | { ready, missing, contribute, codeRequired }
   code: '',
   codeOk: false,
   autoTried: false, // 已存過邀請碼時自動確認一次，不用每次重打
@@ -89,9 +89,17 @@ async function loadStatus() {
   ps.status = 'loading';
   const result = await api.status();
   ps.status = result.ok
-    ? { ready: Boolean(result.ready), missing: result.missing ?? [], contribute: Boolean(result.contribute) }
-    : { ready: false, missing: [], contribute: false };
-  if (ps.status.ready && ps.code && !ps.autoTried) {
+    ? { ready: Boolean(result.ready), missing: result.missing ?? [], contribute: Boolean(result.contribute), codeRequired: result.codeRequired !== false }
+    : { ready: false, missing: [], contribute: false, codeRequired: true };
+  // 不需要邀請碼時直接通過；從紀錄「再練一次」的那條路也接著走。
+  if (ps.status.ready && !ps.status.codeRequired) {
+    ps.codeOk = true;
+    if (ps.pendingRetry) {
+      ps.setup = ps.pendingRetry;
+      ps.pendingRetry = null;
+      return start();
+    }
+  } else if (ps.status.ready && ps.code && !ps.autoTried) {
     ps.autoTried = true;
     return enter({ silent: true });
   }
@@ -127,9 +135,11 @@ function renderIntro() {
     const missing = ps.status.missing.length ? `（缺少：${ps.status.missing.map(escapeHtml).join('、')}）` : '';
     body = `<div class="notice setup" id="pr-not-ready">
       <strong>等待設定</strong>
-      <p>練習室還在準備中：管理者還沒設定好 AI 金鑰或邀請碼，所以暫時不能對練。${missing}</p>
+      <p>練習室還在準備中：管理者還沒設定好 AI 金鑰，所以暫時不能對練。${missing}</p>
       <p>設定好之後，回到這頁就能開始。</p>
     </div>`;
+  } else if (!ps.status.codeRequired) {
+    body = `<div class="link-row"><button type="button" class="btn primary block" data-act="open-start" id="pr-enter">開始練習</button></div>`;
   } else {
     body = `<form class="code-form" data-form="code">
       <label for="pr-code">試點期需要邀請碼</label>
@@ -628,6 +638,7 @@ export function handlePracticeClick(event) {
     ps.messages = [];
     goStep(ps.codeOk ? 'describe' : 'intro');
   } else if (act === 'records') goStep('records');
+  else if (act === 'open-start') goStep('describe');
   else if (act === 'dim') {
     const { dim, option } = target.dataset;
     ps.dims = { ...ps.dims, [dim]: ps.dims[dim] === option ? '' : option };
