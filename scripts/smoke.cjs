@@ -104,6 +104,8 @@ const PORT = 5174;
       assert.ok(await page.locator('#pr-brief').isDisabled(), '什麼都沒選、沒寫時不能送出');
       const pick = (dim, option) => page.locator(`[data-dim="${dim}"][data-option="${option}"]`).tap();
       assert.ok(await page.locator('[data-dim="relation"][data-option="other"]').isVisible(), '清單外的對象可以選「其他人」');
+      assert.ok(await page.locator('[data-dim="topic"][data-option="move"]').isVisible(), '可以練習提轉調或離開');
+      assert.ok(await page.locator('[data-dim="goal"][data-option="selfcare"]').isVisible(), '可以選「不再期待他改變」');
       await pick('relation', 'report');
       assert.ok(await page.locator('#pr-brief').isDisabled(), '只選跟誰談還不夠');
       await pick('topic', 'delivery');

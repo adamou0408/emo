@@ -712,3 +712,14 @@ test('沒設 ACCESS_CODE 時開放使用：不需要邀請碼也能對練，stat
   assert.equal(turn.status, 200);
   assert.equal(turn.calls.length, 1);
 });
+
+test('對方不會改變時：狀況卡提醒換目標、劃清界線與提轉調離開都有對應的提示（2026-12-03）', () => {
+  const brief = buildBriefSystem({ goal: 'selfcare', topic: 'move' });
+  assert.match(brief, /從「讓他改變」換成「說清楚自己的界線、照顧好自己」/, 'A：談過好幾次沒改變時提醒換目標');
+  assert.match(brief, /不再期待他改變，守住我的界線/, 'B：劃清界線的目標有對應的盲點提醒');
+  assert.match(brief, /我想提轉調或離開/, 'C：提轉調或離開');
+  assert.match(brief, /不勸留也不勸走/);
+  const feedback = buildFeedbackSystem(validateSetup({ ...SETUP, dims: { relation: 'boss', topic: 'move', goal: 'selfcare' } }));
+  assert.match(feedback, /不以有沒有說服或改變主管來評估/);
+  assert.match(feedback, /不評斷該不該轉調或離開/);
+});
