@@ -17,7 +17,10 @@
 - **開放使用（2026-12-03，Adam 決定）**：`ACCESS_CODE` 改成選用，沒設就不需要邀請碼（status 回 `codeRequired: false`，入口只顯示「開始練習」）。正式站要刪掉 Cloudflare Pages Production 的 `ACCESS_CODE` 才生效；費用由 Anthropic Console 對該金鑰設的每月花費上限控管。目前沒有每人次數限制，被大量呼叫時會先撞到花費上限、當月停用。
 
 ## 下一步
-- 只回應訊號。
+- **讓產品變好（Adam 2026-12-03 交給本 repo 的工作階段，用 flywheel 帶）**：先跑 fly-onboard（目的、階段、驗收），再挑改進項目。「好」的標準是使用者練完真的去談、談得比較好，不是使用次數。
+  - bdinfo 顧問報告重點（docs/advisor/2026-12-03-emo-positioning.md）：流程完整、付費 0；本週約 11 位訪客、主要來自 Facebook；單場 API 成本推算 US$0.25–0.75（Opus）；建議定位「講師課堂工具」，開放使用當試用入口。
+  - 可以考慮的改進方向（由本 repo 工作階段與 Adam 決定）：用真 Claude 跑 10 個常見情境做品質評測（狀況卡、對練擬真度、回饋引用、小抄可用度）；只記步驟次數的漏斗（不存內容，要先問 Adam）；手機新手體驗走查。
+  - Adam 的定位決定在 bdinfo 決策單（q-emo-position、q-emo-cost、q-emo-cap-hit 12-10 逾期照建議做），結果由 bdinfo 主工作階段寫回本檔。
 
 ## 待同步回 bdinfo
 
