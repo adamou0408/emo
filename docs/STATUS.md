@@ -13,6 +13,7 @@
 - 頁尾導流連結：PR adamou0408/emo#3。
 - 頁面瀏覽計數接上 biz.aixmoment.com（t.js，只送路徑不含 query）：見 docs/handoff/biz-intake.md。本站目前沒有 CSP。
 - 講師合作包在 bdinfo docs/outreach/emo/，等 Adam 給講師名單。
+- **flywheel 0.5.1（core）已安裝（2026-12-03，Adam 同意）**：`.flywheel/`、`AGENTS.md`、`.claude/skills/fly-*`、`.claude/settings.json`（hook 與權限），CLAUDE.md 加標記區塊（原檔備份在 `.flywheel/backup/`）。check 指令設成 `npm test`。卸載：`python3 .flywheel/bin/flywheel.py uninstall`。下一個在本 repo 開的工作階段會由 flywheel 帶上手（fly-onboard）。
 - **開放使用（2026-12-03，Adam 決定）**：`ACCESS_CODE` 改成選用，沒設就不需要邀請碼（status 回 `codeRequired: false`，入口只顯示「開始練習」）。正式站要刪掉 Cloudflare Pages Production 的 `ACCESS_CODE` 才生效；費用由 Anthropic Console 對該金鑰設的每月花費上限控管。目前沒有每人次數限制，被大量呼叫時會先撞到花費上限、當月停用。
 
 ## 下一步
