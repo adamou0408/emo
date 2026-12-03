@@ -14,6 +14,8 @@ export const DIMENSIONS = [
       { id: 'boss', label: '我的主管', role: '主管' },
       { id: 'peer', label: '同事或其他部門', role: '同事' },
       { id: 'client', label: '客戶或合作夥伴', role: '客戶' },
+      // 清單裡沒有的職場對象（2026-12-03 試用回饋，OQ-001）：在補充細節寫是誰，AI 依描述扮演。
+      { id: 'other', label: '其他人（在下面寫是誰）', role: '談話對象' },
     ],
   },
   {
