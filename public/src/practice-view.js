@@ -179,7 +179,7 @@ function renderDescribe() {
       <textarea id="pr-situation" data-field="situation" rows="4" maxlength="${MAX_SITUATION_CHARS}" placeholder="例如：他來一年了，很多事都要我細部交代。上次談完他說會改，但這兩週又一樣。" ${busy ? 'disabled' : ''}>${escapeHtml(ps.situation)}</textarea>
       <span class="counter" data-counter="situation">${count}／${MAX_SITUATION_CHARS}</span></label>
     <button type="button" class="btn primary block" data-act="brief" id="pr-brief" ${busy || !isScenarioReady(ps.dims, ps.situation) ? 'disabled' : ''}>${busy ? '正在讀懂狀況…' : '讀懂狀況'}</button>
-    <p class="hint" id="pr-ready-hint">選了「跟誰談」和「談什麼」，或寫一段描述，就能開始。</p>
+    ${busy ? progressHtml('brief') : '<p class="hint" id="pr-ready-hint">選了「跟誰談」和「談什麼」，或寫一段描述，就能開始。</p>'}
     <button type="button" class="drill-entry" data-act="drill" id="pr-drill-entry" ${busy ? 'disabled' : ''}>
       <strong>沒有特定要談的事？</strong><span>來一題 1 分鐘的快速題</span>
     </button>
@@ -208,6 +208,24 @@ function renderBrief() {
     ${briefHtml(brief)}
     <button type="button" class="btn primary block" data-act="start" id="pr-start">開始對練</button>
     <button type="button" class="btn ghost block" data-act="describe" id="pr-back-describe">回去改選項或描述</button>`;
+}
+
+// 等 AI 時的進度：一條會動的進度條＋依序換的說明（純 CSS 動畫，重畫時從頭開始也沒關係）。
+// seconds：大約要等多久，進度條在這段時間內慢慢接近 90%，不會假裝已經完成。
+const PROGRESS = {
+  brief: { seconds: 15, steps: ['讀你點選的情境…', '想像他是什麼樣的人…', '找出你可能沒注意到的事…', '快好了，整理成狀況卡…'] },
+  feedback: { seconds: 35, steps: ['重讀你們的對話…', '找出你做得好的地方…', '想想哪一句可以換個說法…', '看看你的情緒小夥伴…', '快好了，寫成帶進真實對話的小抄…'] },
+  drill: { seconds: 8, steps: ['看看你這句話…', '想想他聽到的感受…', '快好了…'] },
+};
+
+function progressHtml(kind) {
+  const { seconds, steps } = PROGRESS[kind];
+  const each = seconds / steps.length;
+  return `<div class="progress" id="pr-progress" data-progress="${kind}" role="status" style="--dur:${seconds}s">
+    <div class="progress-bar" aria-hidden="true"><span></span></div>
+    <p class="progress-steps" aria-hidden="true">${steps.map((t, i) => `<span style="--delay:${(i * each).toFixed(1)}s;--step:${each.toFixed(1)}s"${i === steps.length - 1 ? ' class="last"' : ''}>${escapeHtml(t)}</span>`).join('')}</p>
+    <span class="visually-hidden">${escapeHtml(steps[0])}</span>
+  </div>`;
 }
 
 // 第一句不知道怎麼開口時，點一句放進輸入框，可以再改。只在還沒說任何話時出現；舊紀錄沒有這欄就不顯示。
@@ -253,8 +271,8 @@ function renderChat() {
   const full = used >= MAX_TURNS;
   const disabled = Boolean(ps.busy) || full;
   const busyLine = ps.busy === 'turn'
-    ? '<p class="typing" id="pr-typing">他正在想怎麼回…</p>'
-    : ps.busy === 'feedback' ? '<p class="typing" id="pr-typing">教練正在整理回饋…</p>' : '';
+    ? '<p class="typing" id="pr-typing">他正在想怎麼回<span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p>'
+    : ps.busy === 'feedback' ? `<p class="typing" id="pr-typing">${full ? `${MAX_TURNS} 句都說完了，` : ''}教練正在整理回饋</p>` : '';
   view.innerHTML = `
     <div class="chat-head">
       <p class="chat-title">${escapeHtml(brief.title)}</p>
@@ -267,10 +285,11 @@ function renderChat() {
       ${ps.messages.map(bubble).join('')}
       ${busyLine}
     </div>
+    ${ps.busy === 'feedback' ? progressHtml('feedback') : ''}
     ${ps.messages.some((m) => m.retracted) ? '<p class="hint">重練掉的那句他不會記得，但教練會拿來跟新的說法對照。</p>' : ''}
     ${noticeHtml()}
     ${openersHtml(disabled)}
-    ${full ? `<p class="hint" id="pr-full">這次對練的 ${MAX_TURNS} 句都用上了，來看看回饋吧。</p>` : `
+    ${full ? (ps.busy ? '' : `<p class="hint" id="pr-full">這次對練的 ${MAX_TURNS} 句都用上了，來看看回饋吧。</p>`) : `
     <form class="composer" data-form="say">
       <label class="visually-hidden" for="pr-say">你要對他說的話</label>
       <textarea id="pr-say" data-field="draft" rows="3" maxlength="${MAX_CHARS}" placeholder="你想怎麼開口？" ${disabled ? 'disabled' : ''}>${escapeHtml(ps.draft)}</textarea>
@@ -279,7 +298,7 @@ function renderChat() {
         <button type="submit" class="btn primary" id="pr-send" ${disabled || !ps.draft.trim() ? 'disabled' : ''}>送出</button>
       </div>
     </form>`}
-    <button type="button" class="btn ghost block" data-act="finish" id="pr-finish" ${used === 0 || ps.busy ? 'disabled' : ''}>結束對練，看回饋</button>`;
+    ${ps.busy === 'feedback' ? '' : `<button type="button" class="btn ghost block" data-act="finish" id="pr-finish" ${used === 0 || ps.busy ? 'disabled' : ''}>結束對練，看回饋</button>`}`;
 }
 
 function listHtml(items) {
@@ -364,6 +383,7 @@ function renderDrill() {
           <button type="submit" class="btn primary" id="pr-drill-send" ${busy || !ps.drill.answer.trim() ? 'disabled' : ''}>${busy ? '教練看一下…' : '送出'}</button>
         </div>
       </form>
+      ${busy ? progressHtml('drill') : ''}
       <button type="button" class="btn ghost block" data-act="drill-next">換一題</button>`}
     <button type="button" class="btn ghost block" data-act="home">回到描述</button>`;
 }
@@ -553,6 +573,8 @@ async function say() {
   ps.busy = '';
   if (result.ok && result.type === 'reply') {
     ps.messages = [...messages, { role: 'report', text: result.reply }];
+    // 句數用完就自動開始分析，不用再按「結束對練」。
+    if (turnsUsed() >= MAX_TURNS) return finish();
     return rerender({ focus: '#pr-say', scroll: true });
   }
   // 沒有拿到回覆：把這句收回輸入框，讓主管可以修改後再送。

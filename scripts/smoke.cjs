@@ -46,6 +46,14 @@ const PORT = 5174;
         const extra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         assert.ok(extra <= 0, `${where} 不應橫向捲動（多出 ${extra}px）`);
       };
+      // 讓某個 AI 請求慢 1.5 秒，才拍得到等待中的畫面
+      const slowOnce = new Set();
+      await page.route('**/api/practice/*', async (route) => {
+        const action = new URL(route.request().url()).pathname.split('/').pop();
+        if (slowOnce.delete(action)) await new Promise((r) => setTimeout(r, 1500));
+        await route.continue();
+      });
+      const slow = (action) => slowOnce.add(action);
       const say = async (text) => {
         const before = await page.locator('.msg.report').count();
         await page.fill('#pr-say', text);
@@ -123,9 +131,13 @@ const PORT = 5174;
       await page.locator('#pr-notice.unlawful').waitFor();
       assert.match(await page.locator('#pr-notice').textContent(), /人資或法務/);
 
-      // 現場生成狀況卡（點選的情境一起送出）
+      // 現場生成狀況卡（點選的情境一起送出）；等待時有進度條與依序換的說明
       await page.fill('#pr-situation', '他負責的報表已經晚了一週，每次問都說快好了。客戶下週五要看。');
+      slow('brief');
       await page.locator('#pr-brief').tap();
+      await page.locator('#pr-progress[data-progress="brief"]').waitFor();
+      await page.waitForTimeout(500);
+      await shot('2b-brief-progress');
       await page.locator('#pr-brief-card').waitFor();
       assert.match(await page.locator('#pr-brief-title').textContent(), /進度延遲/);
       for (const id of ['person', 'state', 'blindSpot']) {
@@ -236,10 +248,17 @@ const PORT = 5174;
       assert.equal(await page.locator('#pr-brief-peek').evaluate((el) => el.open), false, '再練一次時狀況卡回到收合');
       await shot('6-focus-chat');
       await noOverflow('刻意練的重點');
-      for (let i = 1; i <= 12; i++) await say(`第 ${i} 句，我們來談談進度`);
-      await page.locator('#pr-full').waitFor();
+      for (let i = 1; i <= 11; i++) await say(`第 ${i} 句，我們來談談進度`);
+      // 第 12 句：他回完就自動開始分析，不用按「結束對練」；等待時有會動的進度條
+      slow('feedback');
+      await page.fill('#pr-say', '第 12 句，我們來談談進度');
+      await page.locator('#pr-send').tap();
+      await page.locator('#pr-progress[data-progress="feedback"]').waitFor();
       assert.equal(await page.locator('#pr-say').count(), 0, '12 回合後不能再輸入');
-      await page.locator('#pr-finish').tap();
+      assert.equal(await page.locator('#pr-finish').count(), 0, '分析中不再顯示「結束對練」');
+      assert.ok(await page.locator('#pr-progress .progress-bar span').evaluate((el) => getComputedStyle(el).animationName.includes('progress-fill')), '進度條會動');
+      await page.waitForTimeout(500);
+      await shot('6a-auto-feedback');
       await page.locator('#pr-fb-feelings').waitFor();
       await page.locator('#pr-fb-focus').waitFor();
       // 引用的是這次真的說過的話（後端用逐字稿把關）
