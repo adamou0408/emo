@@ -94,8 +94,8 @@ AI 扮演對方陪練 → 教練回饋。受眾是職場的成長情境：對方
   - system prompt 加 `cache_control`，同一次對練的後續回合可以命中快取。
 - 快速題 effort `low`、投稿改寫 effort `low`，都用結構化輸出，也都有 crisis／unlawful 訊號。
 - 環境變數（Cloudflare Pages 專案設定，Production 和 Preview 都要設，用加密的 Secret）：
-  `ANTHROPIC_API_KEY`、`ACCESS_CODE`（試點邀請碼）。絕不寫進 repo。沒設定時畫面顯示「等待設定」。
-  本機 `ANTHROPIC_API_KEY=... ACCESS_CODE=... npm start` 也能真的對練。
+  `ANTHROPIC_API_KEY`；`ACCESS_CODE`（邀請碼）選用：有設才要邀請碼，沒設就開放使用（Adam 2026-12-03：開放，費用用 Anthropic Console 的花費上限控管）。絕不寫進 repo。沒有金鑰時畫面顯示「等待設定」。
+  本機 `ANTHROPIC_API_KEY=... npm start` 也能真的對練（加 `ACCESS_CODE=...` 就要邀請碼）。
 - `public/sw.js` 是先走網路的 service worker。新增會在離線時用到的檔案時，加進它的 `SHELL` 清單（有測試檢查清單裡的檔案存在）。
 - 改了 `sw.js` 的快取內容結構時，把 `CACHE` 版本號加一。
 

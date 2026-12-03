@@ -42,7 +42,7 @@ const MAX_BODY_BYTES = 64 * 1024;
 export const SAFE_REPLY = '（他沉默了一下）……我需要一點時間想想，你可以再說清楚一點嗎？';
 
 export const MESSAGES = {
-  notConfigured: '練習室還在準備中：管理者還沒設定好 AI 金鑰或邀請碼。',
+  notConfigured: '練習室還在準備中：管理者還沒設定好 AI 金鑰。',
   badCode: '邀請碼不正確，請再確認一次。',
   badRequest: '這次的內容格式不太對，請重新整理頁面再試一次。',
   tooLong: `每則訊息最多 ${MAX_CHARS} 字，請精簡一點再送出。`,
@@ -66,9 +66,15 @@ export function createClient(apiKey) {
 
 // ---------- 設定與邀請碼 ----------
 
+// 邀請碼是選用的（Adam 2026-12-03：開放使用，費用用 Anthropic API 的花費上限控管）。
+// 有設 ACCESS_CODE 才需要邀請碼；沒設就誰都能練。
+export function codeRequired(env = {}) {
+  return Boolean(String(env.ACCESS_CODE ?? '').trim());
+}
+
 export function checkConfig(env = {}) {
-  const missing = ['ANTHROPIC_API_KEY', 'ACCESS_CODE'].filter((k) => !String(env[k] ?? '').trim());
-  return { ready: missing.length === 0, missing };
+  const missing = ['ANTHROPIC_API_KEY'].filter((k) => !String(env[k] ?? '').trim());
+  return { ready: missing.length === 0, missing, codeRequired: codeRequired(env) };
 }
 
 // 固定時間比較，避免從回應時間猜出邀請碼。
@@ -732,7 +738,7 @@ export async function handlePractice(request, env = {}, action, { makeClient = c
 
     const config = checkConfig(env);
     if (!config.ready) return json(503, { ...errorBody('not_configured', MESSAGES.notConfigured), missing: config.missing });
-    if (!checkAccessCode(env, request.headers.get('x-access-code'))) {
+    if (config.codeRequired && !checkAccessCode(env, request.headers.get('x-access-code'))) {
       return json(401, errorBody('bad_code', MESSAGES.badCode));
     }
     if (action === 'verify') return json(200, { ok: true });

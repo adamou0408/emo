@@ -67,7 +67,18 @@ const PORT = 5174;
       assert.match(await page.locator('#pr-privacy').textContent(), /不儲存、也不記錄/);
       await shot('1-not-ready');
 
-      // 邀請碼
+      // 沒設 ACCESS_CODE：開放使用，不用輸入邀請碼（Adam 2026-12-03）
+      env.ANTHROPIC_API_KEY = 'mock-key';
+      await page.reload();
+      await page.locator('#pr-enter').waitFor();
+      assert.equal(await page.locator('#pr-code').count(), 0, '開放時不顯示邀請碼欄位');
+      assert.match(await page.locator('#pr-enter').textContent(), /開始練習/);
+      await shot('1b-open');
+      await page.locator('#pr-enter').tap();
+      await page.locator('#pr-situation').waitFor();
+      await noOverflow('開放模式描述頁');
+
+      // 有設 ACCESS_CODE：要邀請碼
       env.ANTHROPIC_API_KEY = 'mock-key';
       env.ACCESS_CODE = CODE;
       env.DB = createMockD1();

@@ -1,6 +1,6 @@
 # 目前狀態（給任何接手的 AI 先讀）
 
-> 由 bdinfo 主工作階段維護，最後更新 2026-11-29。接手時：先讀本檔、`CLAUDE.md`、`docs/handoff/` 最新的檔案；做完更新本檔的「現況」「下一步」，並回報 bdinfo 主工作階段（找不到就只更新本檔）。全局方向、Adam 的決定與待辦在 adamou0408/bdinfo 的 `docs/flywheel/GOAL.md`、`docs/OWNER-TODO.md`、決策單 https://claude.ai/artifact/FpQxbPbSeGoLLoMKtQKQZE 。
+> 由 bdinfo 主工作階段維護，最後更新 2026-12-03。接手時：先讀本檔、`CLAUDE.md`、`docs/handoff/` 最新的檔案；做完更新本檔的「現況」「下一步」，並回報 bdinfo 主工作階段（找不到就只更新本檔）。全局方向、Adam 的決定與待辦在 adamou0408/bdinfo 的 `docs/flywheel/GOAL.md`、`docs/OWNER-TODO.md`、決策單 https://claude.ai/artifact/FpQxbPbSeGoLLoMKtQKQZE 。
 
 ## 這是什麼
 心靈健身房（AI 應用）
@@ -13,6 +13,7 @@
 - 頁尾導流連結：PR adamou0408/emo#3。
 - 頁面瀏覽計數接上 biz.aixmoment.com（t.js，只送路徑不含 query）：見 docs/handoff/biz-intake.md。本站目前沒有 CSP。
 - 講師合作包在 bdinfo docs/outreach/emo/，等 Adam 給講師名單。
+- **開放使用（2026-12-03，Adam 決定）**：`ACCESS_CODE` 改成選用，沒設就不需要邀請碼（status 回 `codeRequired: false`，入口只顯示「開始練習」）。正式站要刪掉 Cloudflare Pages Production 的 `ACCESS_CODE` 才生效；費用由 Anthropic Console 對該金鑰設的每月花費上限控管。目前沒有每人次數限制，被大量呼叫時會先撞到花費上限、當月停用。
 
 ## 下一步
 - 只回應訊號。

@@ -239,7 +239,7 @@ test('超過上限時後端回友善訊息，而且不呼叫 AI', async () => {
 
 // ---------- 邀請碼與設定 ----------
 
-test('邀請碼檢查：要完全相符，沒設定 ACCESS_CODE 時誰都進不來', () => {
+test('邀請碼檢查：有設 ACCESS_CODE 時要完全相符', () => {
   assert.equal(checkAccessCode(ENV, 'pilot-2026'), true);
   assert.equal(checkAccessCode(ENV, ' pilot-2026 '), true);
   assert.equal(checkAccessCode(ENV, 'pilot-2025'), false);
@@ -259,9 +259,9 @@ test('邀請碼錯誤或沒給時回 401，不呼叫 AI', async () => {
   }
 });
 
-test('沒有金鑰或邀請碼時：status 說還沒準備好，其他請求回清楚的說明', async () => {
-  assert.deepEqual(checkConfig({}), { ready: false, missing: ['ANTHROPIC_API_KEY', 'ACCESS_CODE'] });
-  assert.deepEqual(checkConfig(ENV), { ready: true, missing: [] });
+test('沒有金鑰時：status 說還沒準備好，其他請求回清楚的說明', async () => {
+  assert.deepEqual(checkConfig({}), { ready: false, missing: ['ANTHROPIC_API_KEY'], codeRequired: false });
+  assert.deepEqual(checkConfig(ENV), { ready: true, missing: [], codeRequired: true });
 
   const status = await handlePractice(new Request('https://x/api/practice/status'), {}, 'status');
   assert.equal(status.status, 200);
@@ -692,4 +692,16 @@ test('狀況卡提示裡的「想要的結果」選項文字來自 scenario.js�
   const system = buildBriefSystem({});
   assert.ok(system.includes(getOption('goal', 'accept').label));
   assert.ok(system.includes(getOption('goal', 'reason').label));
+});
+
+test('沒設 ACCESS_CODE 時開放使用：不需要邀請碼也能對練，status 告訴前端不用輸入', async () => {
+  const open = { ANTHROPIC_API_KEY: 'sk-test' };
+  assert.deepEqual(checkConfig(open), { ready: true, missing: [], codeRequired: false });
+  const status = await handlePractice(new Request('https://x/api/practice/status'), open, 'status');
+  assert.equal((await status.json()).codeRequired, false);
+  const verify = await call('verify', {}, { env: open, code: '' });
+  assert.equal(verify.status, 200);
+  const turn = await call('turn', { setup: SETUP, messages: conversation(1) }, { env: open, code: '' });
+  assert.equal(turn.status, 200);
+  assert.equal(turn.calls.length, 1);
 });

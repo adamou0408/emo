@@ -11,7 +11,7 @@
 
 沒有特定要談的事時，可以做 1 分鐘的快速題：對方說一句話，你回一句，AI 用情緒小夥伴的角度解析。
 
-後端不儲存對話；伺服器只統計次數（例如哪位小夥伴最常出現），以及使用者自願、確認過的匿名情境改寫版，用來設計新題目；練習紀錄只存在你的瀏覽器。需要 Cloudflare 環境變數 `ANTHROPIC_API_KEY` 與 `ACCESS_CODE`（試點邀請碼）。
+後端不儲存對話；伺服器只統計次數（例如哪位小夥伴最常出現），以及使用者自願、確認過的匿名情境改寫版，用來設計新題目；練習紀錄只存在你的瀏覽器。需要 Cloudflare 環境變數 `ANTHROPIC_API_KEY`；`ACCESS_CODE`（邀請碼）選用，沒設就開放使用（2026-12-03 起正式站開放，費用用 Anthropic 的花費上限控管）。
 
 正式網址：https://emo.aixmoment.com（手機可「加到主畫面」）
 
@@ -21,7 +21,7 @@
 
 ```bash
 npm install
-npm start        # 開在 http://localhost:5173；有設 ANTHROPIC_API_KEY 與 ACCESS_CODE 時本機也能真的對練
+npm start        # 開在 http://localhost:5173；有設 ANTHROPIC_API_KEY 時本機也能真的對練（另設 ACCESS_CODE 就要邀請碼）
 npm test         # 自動化測試
 npm run smoke    # 手機尺寸瀏覽器跑完整流程並截圖（需要 Playwright）
 ```
