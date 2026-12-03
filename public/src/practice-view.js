@@ -174,6 +174,7 @@ function renderDescribe() {
     <p class="sub">點幾個選項搭出情境，想到細節再補充。AI 會先幫你讀懂狀況，再扮演對方陪你練。</p>
     ${noticeHtml()}
     <div class="dimensions" id="pr-dimensions">${DIMENSIONS.map((d) => dimensionHtml(d, busy)).join('')}</div>
+    <p class="dims-tools"><span class="hint">選錯了？再點一次就能取消。</span>${Object.values(ps.dims).some(Boolean) ? `<button type="button" class="link-btn" data-act="dims-clear" id="pr-dims-clear" ${busy ? 'disabled' : ''}>全部重選</button>` : ''}</p>
     <label class="field" for="pr-situation"><span>想補充的細節（選填，越具體越像）</span>
       <textarea id="pr-situation" data-field="situation" rows="4" maxlength="${MAX_SITUATION_CHARS}" placeholder="例如：他來一年了，很多事都要我細部交代。上次談完他說會改，但這兩週又一樣。" ${busy ? 'disabled' : ''}>${escapeHtml(ps.situation)}</textarea>
       <span class="counter" data-counter="situation">${count}／${MAX_SITUATION_CHARS}</span></label>
@@ -206,7 +207,17 @@ function renderBrief() {
     <p class="sub">開口前，先看看這張狀況卡。</p>
     ${briefHtml(brief)}
     <button type="button" class="btn primary block" data-act="start" id="pr-start">開始對練</button>
-    <button type="button" class="btn ghost block" data-act="describe">修改描述</button>`;
+    <button type="button" class="btn ghost block" data-act="describe" id="pr-back-describe">回去改選項或描述</button>`;
+}
+
+// 第一句不知道怎麼開口時，點一句放進輸入框，可以再改。只在還沒說任何話時出現；舊紀錄沒有這欄就不顯示。
+function openersHtml(disabled) {
+  const openers = ps.setup.brief.openers ?? [];
+  if (ps.messages.length || !openers.length) return '';
+  return `<div class="openers" id="pr-openers">
+    <p class="hint">不知道怎麼開口？點一句放進框裡，再改成你的說法。</p>
+    ${openers.map((t, i) => `<button type="button" class="opener" data-act="opener" data-index="${i}" ${disabled ? 'disabled' : ''}>${escapeHtml(t)}</button>`).join('')}
+  </div>`;
 }
 
 // 只有最新一組（你說、他回）可以重練；不能重抽他的回覆。重練掉的句子也算回合。
@@ -258,6 +269,7 @@ function renderChat() {
     </div>
     ${ps.messages.some((m) => m.retracted) ? '<p class="hint">重練掉的那句他不會記得，但教練會拿來跟新的說法對照。</p>' : ''}
     ${noticeHtml()}
+    ${openersHtml(disabled)}
     ${full ? `<p class="hint" id="pr-full">這次對練的 ${MAX_TURNS} 句都用上了，來看看回饋吧。</p>` : `
     <form class="composer" data-form="say">
       <label class="visually-hidden" for="pr-say">你要對他說的話</label>
@@ -310,8 +322,10 @@ function feedbackHtml(fb, { carry = true, risk = true, focus = '' } = {}) {
         <div><h3>他感受到的影響</h3><p>${escapeHtml(fb.feelings.impact)}</p></div>
       </div>
     </section>
-    <section class="fb" id="pr-fb-strengths"><h2>做得好的 2 點</h2>${listHtml(fb.strengths)}</section>
-    <section class="fb" id="pr-fb-adjust"><h2>可以調整的 2 點</h2>${listHtml(fb.adjustments)}</section>
+    <section class="fb fb-points">
+      <div class="good" id="pr-fb-strengths"><h2>做得好的 ${fb.strengths.length} 點</h2>${listHtml(fb.strengths)}</div>
+      <div class="adjust" id="pr-fb-adjust"><h2>可以調整的 ${fb.adjustments.length} 點</h2>${listHtml(fb.adjustments)}</div>
+    </section>
     <section class="fb" id="pr-fb-rewrite">
       <h2>換個說法</h2>
       ${fb.rewrite.original ? `<p class="quote before"><span>你說的</span>${escapeHtml(fb.rewrite.original)}</p>` : ''}
@@ -643,6 +657,9 @@ export function handlePracticeClick(event) {
     const { dim, option } = target.dataset;
     ps.dims = { ...ps.dims, [dim]: ps.dims[dim] === option ? '' : option };
     rerender({ focus: `[data-dim="${dim}"][data-option="${option}"]` });
+  } else if (act === 'dims-clear') {
+    ps.dims = {};
+    rerender({ focus: '#pr-dimensions .example' });
   } else if (act === 'brief') makeBrief();
   else if (act === 'describe') goStep('describe');
   else if (act === 'start') {
@@ -660,6 +677,12 @@ export function handlePracticeClick(event) {
     goStep('describe');
   } else if (act === 'finish') finish();
   else if (act === 'retract') retract();
+  else if (act === 'opener') {
+    const text = ps.setup?.brief.openers?.[Number(target.dataset.index)];
+    if (!text) return;
+    ps.draft = text;
+    rerender({ focus: '#pr-say' });
+  }
   else if (act === 'copy-carry') copyCarry(target);
   else if (act === 'drill' || act === 'drill-next') startDrill();
   else if (act === 'drill-full') {
