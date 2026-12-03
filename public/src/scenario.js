@@ -29,6 +29,8 @@ export const DIMENSIONS = [
       { id: 'career', label: '薪資、升遷或去留' },
       { id: 'boundary', label: '拒絕或設界線' },
       { id: 'recognition', label: '肯定與好消息' },
+      // 對方不會改變時，選擇自己的路（2026-12-03 Adam 決定，C）
+      { id: 'move', label: '我想提轉調或離開' },
     ],
   },
   {
@@ -56,6 +58,8 @@ export const DIMENSIONS = [
       { id: 'agreement', label: '達成具體的約定' },
       { id: 'accept', label: '他接受一個決定' },
       { id: 'repair', label: '關係修復' },
+      // 不再把目標放在讓對方改變（2026-12-03 Adam 決定，B）
+      { id: 'selfcare', label: '不再期待他改變，守住我的界線' },
     ],
   },
 ];
