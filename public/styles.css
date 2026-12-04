@@ -374,3 +374,14 @@ textarea, .code-form input {
   .progress-steps span { transform: none !important; }
   .dots i { animation: none; opacity: 1; }
 }
+
+/* 找到自己的路 */
+.path-entry { margin-top: 10px; }
+.road { padding: 12px 0; }
+.road + .road { border-top: 2px dashed var(--line); }
+.road h3 { font-size: 1rem; color: var(--ink); margin: 0 0 6px; }
+.road p { margin: 0 0 6px; line-height: 1.7; }
+.road p span { display: block; font-size: .8rem; font-weight: 700; color: var(--ink-soft); }
+.road .btn.block { margin-top: 8px; }
+.records-sub { margin: 24px 0 10px; }
+#pr-path-values { margin-top: 18px; }
