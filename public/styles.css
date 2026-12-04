@@ -447,3 +447,6 @@ textarea, .code-form input {
 .opener { position: relative; padding-right: 44px; }
 .opener[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
 .opener .order { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: .8rem; font-weight: 700; display: grid; place-items: center; }
+.voice-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 4px; }
+.voice-row .hint { margin: 0; }
+#pr-voice[aria-pressed="true"] { color: var(--ink); }

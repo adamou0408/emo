@@ -1,5 +1,5 @@
 // 先走網路、失敗才用快取：上線新版本時使用者馬上拿到，離線時仍可使用。
-const CACHE = 'emo-v10';
+const CACHE = 'emo-v11';
 const SHELL = [
   '/',
   '/index.html',
@@ -19,6 +19,7 @@ const SHELL = [
   '/src/practice-data.js',
   '/src/practice-safety.js',
   '/src/practice-view.js',
+  '/src/voice.js',
   '/icons/icon.svg',
   '/icons/icon-192.png',
 ];

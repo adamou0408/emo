@@ -9,6 +9,7 @@ import {
   charCount,
 } from './practice-data.js';
 import { CRISIS_NOTICE, screen, unlawfulNotice } from './practice-safety.js';
+import { loadVoiceOn, onVoicesReady, saveVoiceOn, speak, stopSpeaking, voiceAvailable } from './voice.js';
 import { COMPANIONS, avatarSvg, companionLabel, getCompanion } from './companions.js';
 import { MAX_DRILL_ANSWER, drillSituation, getDrill, nextDrill } from './drills.js';
 import { DIMENSIONS, cleanDims, domainOf, isDimensionShown, isLife, isScenarioReady, keepShownDims, shownOptions } from './scenario.js';
@@ -70,6 +71,8 @@ export function initPractice(viewEl, store) {
   view = viewEl;
   storage = store;
   ps.code = loadCode(storage);
+  ps.voiceOn = loadVoiceOn(storage);
+  onVoicesReady(() => { if (ps.step === 'chat') rerender(); });
   const fromUrl = scenarioFromUrl(window.location.search);
   if (fromUrl.situation || Object.keys(fromUrl.dims).length) {
     ps.situation = fromUrl.situation;
@@ -85,6 +88,7 @@ function rerender({ focus = null, scroll = false } = {}) {
 }
 
 function goStep(step) {
+  if (step !== 'chat') stopSpeaking();
   ps.step = step;
   ps.notice = null;
   renderPractice();
@@ -333,6 +337,7 @@ function renderChat() {
       <p class="chat-title">${escapeHtml(brief.title)}</p>
       <p class="chat-count" id="pr-turns">已說 ${used}／${MAX_TURNS} 句</p>
     </div>
+    ${voiceAvailable() ? `<p class="voice-row"><button type="button" class="link-btn" data-act="voice" id="pr-voice" aria-pressed="${ps.voiceOn}">${ps.voiceOn ? '念出他的回覆：開' : '念出他的回覆：關'}</button><span class="hint">用手機內建的聲音，不會送出去</span></p>` : ''}
     ${ps.focus ? `<p class="focus-pin" id="pr-focus"><span>這次刻意練</span>${escapeHtml(ps.focus)}</p>` : ''}
     <details class="brief-peek" id="pr-brief-peek" ${ps.briefOpen ? 'open' : ''}><summary>看狀況卡</summary>${briefHtml(brief)}</details>
     ${ps.messages.length ? '' : illustration('chat', { small: true, his: brief.companion })}
@@ -348,7 +353,7 @@ function renderChat() {
     ${full ? (ps.busy ? '' : `<p class="hint" id="pr-full">這次對練的 ${MAX_TURNS} 句都用上了，來看看回饋吧。</p>`) : `
     <form class="composer" data-form="say">
       <label class="visually-hidden" for="pr-say">你要對他說的話</label>
-      <textarea id="pr-say" data-field="draft" rows="3" maxlength="${MAX_CHARS}" placeholder="你想怎麼開口？" ${disabled ? 'disabled' : ''}>${escapeHtml(ps.draft)}</textarea>
+      <textarea id="pr-say" data-field="draft" rows="3" maxlength="${MAX_CHARS}" placeholder="你想怎麼開口？也可以按鍵盤上的麥克風用說的" ${disabled ? 'disabled' : ''}>${escapeHtml(ps.draft)}</textarea>
       <div class="composer-row">
         <span class="counter" data-counter="draft">${charCount(ps.draft)}／${MAX_CHARS}</span>
         <button type="submit" class="btn primary" id="pr-send" ${disabled || !ps.draft.trim() ? 'disabled' : ''}>送出</button>
@@ -724,6 +729,7 @@ async function say() {
   }
   if (result.ok && result.type === 'reply') {
     ps.messages = [...messages, { role: 'report', text: result.reply }];
+    if (ps.voiceOn) speak(result.reply);
     // 句數用完就自動開始分析，不用再按「結束對練」。
     if (turnsUsed() >= MAX_TURNS) return finish();
     return rerender({ focus: '#pr-say', scroll: true });
@@ -872,7 +878,17 @@ export function handlePracticeClick(event) {
     ps.dims = {};
     ps.setup = null;
     goStep('describe');
-  } else if (act === 'finish') finish();
+  } else if (act === 'voice') {
+    // 打開時先念一次他最新說的話（還沒開口時念他的開場），讓人聽到聲音是什麼樣子。
+    ps.voiceOn = !ps.voiceOn;
+    saveVoiceOn(storage, ps.voiceOn);
+    if (ps.voiceOn) speak([...ps.messages].reverse().find((m) => m.role === 'report' && !m.retracted)?.text ?? ps.setup.brief.opening);
+    else stopSpeaking();
+    rerender({ focus: '#pr-voice' });
+  } else if (act === 'finish') {
+    stopSpeaking();
+    finish();
+  }
   else if (act === 'retract') retract();
   else if (act === 'unsend') ps.turnAbort?.abort();
   else if (act === 'opener') {
