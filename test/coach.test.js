@@ -723,3 +723,40 @@ test('對方不會改變時：狀況卡提醒換目標、劃清界線與提轉�
   assert.match(feedback, /不以有沒有說服或改變主管來評估/);
   assert.match(feedback, /不評斷該不該轉調或離開/);
 });
+
+// ---------- 職場與生活兩組（2026-12-04 D-002） ----------
+
+test('生活組的提示：人際溝通教練、不提人資、提醒 113；職場組維持人資提醒', () => {
+  const life = { domain: 'life', relation: 'partner', topic: 'confess' };
+  const brief = buildBriefSystem(life);
+  assert.match(brief, /人際溝通教練/);
+  assert.match(brief, /113/);
+  assert.match(brief, /尊重對方的回答/);
+  assert.doesNotMatch(brief, /先跟人資確認/);
+  const lifeSetup = { ...SETUP, dims: life };
+  assert.match(buildRoleplaySystem(lifeSetup), /生活中的對話練習/);
+  assert.match(buildRoleplaySystem(lifeSetup), /台灣日常生活的口語/);
+  const fb = buildFeedbackSystem({ ...SETUP, dims: { domain: 'life', relation: 'child', topic: 'teen' } });
+  assert.match(fb, /符合他年紀/);
+  assert.doesNotMatch(fb, /先跟人資確認程序/);
+  assert.match(buildBriefSystem({ relation: 'report' }), /先跟人資確認/, '舊紀錄沒有組別：職場');
+});
+
+test('生活組：表白提到親她不會被當成違法；偷看手機會，提醒換成 113', async () => {
+  const life = { domain: 'life', relation: 'partner', topic: 'confess' };
+  const ok = await call('brief', { situation: '第一次約她出去，散步時想牽她的手、親她一下', dims: life });
+  assert.equal(ok.data.type, 'brief');
+  const bad = await call('brief', { situation: '我想偷看她的手機', dims: life });
+  assert.equal(bad.data.type, 'unlawful');
+  assert.match(bad.data.notice.body, /113/);
+  assert.equal(bad.calls.length, 0);
+  const work = await call('brief', { situation: '想親她一下', dims: { relation: 'peer', topic: 'conflict' } });
+  assert.equal(work.data.type, 'unlawful', '職場維持原本的判斷');
+});
+
+test('生活組的情境不收投稿', async () => {
+  const env = { ...ENV, DB: { prepare() { throw new Error('不該寫入'); } } };
+  const result = await call('contribute', { mode: 'preview', situation: '孩子回家都關房門', dims: { domain: 'life', relation: 'child' } }, { env });
+  assert.equal(result.data.type, 'contribution_rejected');
+  assert.equal(result.calls.length, 0);
+});

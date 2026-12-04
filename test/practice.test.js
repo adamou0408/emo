@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   BRIEF_FIELDS, MAX_CHARS, MAX_SITUATION_CHARS, MAX_TURNS, charCount,
 } from '../public/src/practice-data.js';
-import { hasCrisisSignal, hasUnlawfulIntent, screen } from '../public/src/practice-safety.js';
+import { hasCrisisSignal, hasUnlawfulIntent, screen, unlawfulNotice } from '../public/src/practice-safety.js';
 import {
   CODE_KEY, LEGACY_PRACTICE_KEY, PRACTICE_KEY, addRecord, createApi, focusFromFeedback, loadCode, loadRecords, saveCode,
   setupFromRecord,
@@ -12,7 +12,7 @@ import {
 import { MOCK_BRIEF, MOCK_FEEDBACK } from '../scripts/mock-claude.mjs';
 import {
   DIMENSIONS, REQUIRED_DIMENSIONS, cleanDims, counterpartRole, dimsLines, getDimension, getOption, isScenarioReady,
-  keepShownDims, shownOptions,
+  domainOf, isDimensionShown, keepShownDims, shownOptions,
 } from '../public/src/scenario.js';
 import { COMPANIONS, avatarSvg, companionLabel, getCompanion } from '../public/src/companions.js';
 
@@ -28,10 +28,10 @@ const BRIEF = {
 const SETUP = { situation: '他負責的報表晚了一週', dims: { relation: 'report', topic: 'delivery' }, brief: BRIEF };
 
 test('情境維度是單一事實來源：每個維度與選項 id 不重複，小夥伴選項來自 companions.js', () => {
-  assert.deepEqual(DIMENSIONS.map((d) => d.id), ['relation', 'topic', 'work', 'companion', 'goal']);
+  assert.deepEqual(DIMENSIONS.map((d) => d.id), ['domain', 'relation', 'topic', 'work', 'companion', 'goal']);
   assert.deepEqual(REQUIRED_DIMENSIONS, ['relation', 'topic']);
   for (const d of DIMENSIONS) {
-    assert.ok(d.question && d.options.length >= 4, d.id);
+    assert.ok(d.question && d.options.length >= (d.id === 'domain' ? 2 : 4), d.id);
     assert.equal(new Set(d.options.map((o) => o.id)).size, d.options.length, d.id);
     for (const o of d.options) assert.ok(o.label, `${d.id}.${o.id}`);
   }
@@ -63,12 +63,33 @@ test('選項依「跟誰談」換說法、拿掉立場對不上的選項（2026-
   assert.ok(!labels('topic', { relation: 'report' }).includes('我想提轉調或離開'), '跟部屬談時不會出現提轉調');
   assert.ok(labels('topic', { relation: 'boss' }).includes('我想提轉調或離開'));
   assert.ok(!shownOptions('topic', { relation: 'client' }).some((o) => o.id === 'career'), '跟客戶談不談薪資升遷');
-  assert.equal(shownOptions('topic', {}).length, getDimension('topic').options.length, '沒選跟誰談時全部出現');
+  assert.equal(shownOptions('topic', {}).length, getDimension('topic').options.filter((o) => o.domain !== 'life').length, '沒選跟誰談時職場的選項全部出現');
   assert.deepEqual(keepShownDims({ relation: 'report', topic: 'move', goal: 'accept' }), { relation: 'report', goal: 'accept' }, '換成部屬後拿掉提轉調');
   for (const d of DIMENSIONS) for (const o of d.options) {
     for (const r of Object.keys(o.labels ?? {})) assert.ok(getOption('relation', r), `${o.id} 的說法對應到認得的關係 ${r}`);
     for (const r of o.only ?? []) assert.ok(getOption('relation', r), `${o.id} 的 only 對應到認得的關係 ${r}`);
   }
+});
+
+test('職場與生活兩組（2026-12-04 D-002）：先選組別，選項跟著換；舊紀錄沒有組別當成職場', () => {
+  const ids = (dimId, dims) => shownOptions(dimId, dims).map((o) => o.id);
+  assert.equal(domainOf({}), 'work', '舊紀錄沒有組別');
+  assert.equal(domainOf({ relation: 'partner' }), 'life', '從跟誰談推出組別');
+  assert.ok(!ids('relation', {}).includes('child'));
+  assert.deepEqual(ids('relation', { domain: 'life' }), ['parent', 'partner', 'child', 'family', 'friend', 'someone']);
+  assert.ok(ids('topic', { domain: 'life', relation: 'partner' }).includes('confess'), '可以練表白');
+  assert.ok(ids('topic', { domain: 'life', relation: 'child' }).includes('teen'), '可以練跟青春期的孩子談');
+  assert.ok(!ids('topic', { domain: 'life', relation: 'child' }).includes('confess'));
+  assert.ok(!ids('topic', { domain: 'life' }).includes('delivery'), '生活組沒有職場話題');
+  assert.equal(isDimensionShown('work', { domain: 'life' }), false, '生活組不問工作類型');
+  assert.deepEqual(keepShownDims({ domain: 'life', relation: 'boss', topic: 'conflict', work: 'tech', goal: 'repair' }),
+    { domain: 'life', topic: 'conflict', goal: 'repair' }, '換到生活組：拿掉主管與工作類型，留下兩組都有的');
+  assert.equal(counterpartRole({ relation: 'child' }), '孩子');
+  assert.equal(isScenarioReady({ domain: 'life', relation: 'partner', topic: 'confess' }, ''), true);
+  assert.equal(screen({ situation: '第一次約她出去，想在最後親她一下' }, [], { life: true }), null, '生活組表白不擋');
+  assert.equal(screen({ situation: '我想偷看她的手機' }, [], { life: true }), 'unlawful');
+  assert.equal(unlawfulNotice({ life: true }).body.includes('113'), true);
+  assert.equal(unlawfulNotice().body.includes('勞動'), true);
 });
 
 test('字數以字元計算', () => {
