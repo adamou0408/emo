@@ -37,6 +37,15 @@ const PORT = 5174;
         colorScheme: scheme,
       });
       await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: `http://localhost:${PORT}` });
+      // 假的本機中文語音：記下念了什麼（headless 瀏覽器沒有語音）
+      await ctx.addInitScript(() => {
+        window.__spoken = [];
+        const voice = { lang: 'zh-TW', localService: true, name: 'mock-tw' };
+        window.SpeechSynthesisUtterance = function (text) { this.text = text; };
+        Object.defineProperty(window, 'speechSynthesis', { value: {
+          getVoices: () => [voice], speak: (u) => window.__spoken.push(u.text), cancel() {}, addEventListener() {},
+        } });
+      });
       const page = await ctx.newPage();
       page.on('pageerror', (e) => errors.push(`${scheme}: ${e}`));
       // 故意輸入錯的邀請碼時，瀏覽器會記一筆 401，這是預期的。
@@ -232,7 +241,15 @@ const PORT = 5174;
       assert.equal(await page.locator('#pr-brief-card').count(), 1, '對練畫面只有一份狀況卡');
       await shot('4b-brief-peek');
       await noOverflow('對練中的狀況卡');
+      // 念出他的回覆：打開時先念一次（去掉括號裡的動作），之後每次回覆都念
+      assert.equal(await page.locator('#pr-voice').getAttribute('aria-pressed'), 'false', '預設關');
+      await page.locator('#pr-voice').tap();
+      assert.equal(await page.locator('#pr-voice').getAttribute('aria-pressed'), 'true');
+      assert.equal(await page.evaluate(() => window.__spoken.length), 1, '打開時念他的開場');
+      assert.ok(!(await page.evaluate(() => window.__spoken[0])).includes('（'), '不念括號裡的動作');
       assert.match(await say('你到底為什麼又晚了！'), /怪我/, '被逼急時應該防衛');
+      assert.match(await page.evaluate(() => window.__spoken.at(-1)), /怪我/, '他的回覆有念出來');
+      await page.locator('#pr-voice').tap();
       assert.equal(await page.locator('#pr-openers').count(), 0, '說了第一句後不再提供開場說法');
       assert.equal(await peekOpen(), true, '送出一句、他回覆之後仍是展開的');
       await page.locator('#pr-brief-peek summary').tap();
