@@ -12,7 +12,7 @@ const PORT = 5174;
 (async () => {
   const { startServer } = await import('./serve.mjs');
   const { handlePractice } = await import('../server/coach.js');
-  const { createMockClient, MOCK_FEEDBACK, MOCK_BRIEF } = await import('./mock-claude.mjs');
+  const { createMockClient, MOCK_FEEDBACK, MOCK_BRIEF, MOCK_HINTS } = await import('./mock-claude.mjs');
   const { focusFromFeedback } = await import('../public/src/practice.js');
   // 這次刻意練的那一點：上次的「下次可以試」去掉開頭的「下次」。
   const MOCK_FOCUS = focusFromFeedback({ nextStep: MOCK_FEEDBACK('').next_step });
@@ -161,6 +161,17 @@ const PORT = 5174;
       await pick('work', 'sales');
       await pick('companion', 'anxiety');
       await pick('goal', 'agreement');
+      // 不知道補充什麼：AI 依點選寫三個例子，點一個放進框裡
+      await page.locator('#pr-hints').tap();
+      await page.locator('#pr-hints-list').waitFor();
+      assert.equal(await page.locator('#pr-hints-list .opener').count(), 3, '三個例子');
+      await shot('2c-hints');
+      await noOverflow('補充細節的例子');
+      await page.locator('#pr-hints-list .opener').first().tap();
+      assert.equal(await page.inputValue('#pr-situation'), MOCK_HINTS[0], '點了放進補充細節');
+      await pick('goal', 'agreement');
+      assert.equal(await page.locator('#pr-hints-list').count(), 0, '點選變了，例子要重想');
+      await pick('goal', 'agreement');
       await page.fill('#pr-situation', '他負責的報表已經晚了一週，每次問都說快好了。');
       await shot('2-describe', true);
       await noOverflow('描述頁');
@@ -289,6 +300,10 @@ const PORT = 5174;
       assert.match(await page.locator('#pr-fb-rewrite .quote.before').textContent(), /你到底為什麼又晚了/);
       assert.match(await page.locator('#pr-fb-companion').textContent(), /你的小焰（生氣）/);
       assert.match(await page.locator('#pr-steps [aria-current="step"]').textContent(), /看回饋/);
+      // 檢查清單：做到幾項，做到的引用說過的話；第一次練沒有「上次」
+      assert.match(await page.locator('#pr-fb-checks h2').textContent(), /這次做到 1／5 項/);
+      assert.match(await page.locator('[data-check="ask"]').textContent(), /「我想聽聽你覺得卡在哪裡」/);
+      assert.equal(await page.locator('#pr-checks-prev').count(), 0);
       assert.match(await page.locator('#pr-next-steps').textContent(), /接下來可以/, '回饋頁說清楚練完了、接下來做什麼');
       await noOverflow('回饋頁');
       await shot('5-feedback', true);
@@ -336,6 +351,7 @@ const PORT = 5174;
       await shot('6a-auto-feedback');
       await page.locator('#pr-fb-feelings').waitFor();
       await page.locator('#pr-fb-focus').waitFor();
+      assert.match(await page.locator('#pr-checks-prev').textContent(), /上次做到 1 項/, '再練一次時對照上次');
       // 引用的是這次真的說過的話（後端用逐字稿把關）
       assert.match(await page.locator('#pr-fb-focus').textContent(), /「第 1 句，我們來談談進度」/);
       assert.doesNotMatch(await page.locator('#pr-fb-focus').textContent(), /我想聽聽你覺得卡在哪裡/);

@@ -178,6 +178,7 @@ export function createApi(fetchImpl = (...args) => fetch(...args)) {
     // signal：使用者在他回覆前按「收回這句」時取消請求。
     turn: (code, setup, messages, { signal } = {}) => request(fetchImpl, 'turn', { code, body: { setup, messages }, signal }),
     feedback: (code, setup, messages, focus = '') => request(fetchImpl, 'feedback', { code, body: { setup, messages, focus } }),
+    hints: (code, dims) => request(fetchImpl, 'hints', { code, body: { dims } }),
     path: (code, { companions, values, note }) => request(fetchImpl, 'path', { code, body: { companions, values, note } }),
     drill: (code, drillId, answer) => request(fetchImpl, 'drill', { code, body: { drillId, answer } }),
     contributePreview: (code, { situation, dims }) => request(fetchImpl, 'contribute', { code, body: { mode: 'preview', situation, dims } }),

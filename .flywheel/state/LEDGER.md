@@ -13,3 +13,4 @@
 | 2026-12-04 | 第二輪改善：RWD、選項立場、收回、開場複選、插畫 | lead | single | 高 | 雲端 | M | 0 | 1 | 1 | illustrations.js；scenario labels/only；smoke 平板與電腦尺寸 | |
 | 2026-12-04 | UX 步驟導引＋職場／生活兩組（D-002） | lead | single | 高 | 雲端 | M | 0 | 1 | 0 | scenario domain/domainOf；coach domainText；safety 依組別判斷；stepsHtml/nextHint | |
 | 2026-12-04 | 小夥伴「我也看不出來」＋念出他的回覆（D-003） | lead | single | 高 | 雲端 | S | 0 | 1 | 1 | voice.js（本機語音、可測的 pickVoice）；smoke 假語音 | 中斷一次（工作程序重啟），從檔案接續 |
+| 2026-12-04 | 補充細節例子＋回饋檢查清單（D-004） | lead | single | 高 | 雲端 | M | 0 | 1 | 1 | checksFrom 用 groundQuote 把關；hints 路由只送點選 | 中斷一次，從檔案接續 |
