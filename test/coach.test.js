@@ -191,7 +191,7 @@ test('回饋請求：逐字稿標出主管與部屬，要求固定欄位與風�
   const req = buildFeedbackRequest(validateSetup(SETUP), messages);
   assert.equal(req.output_config.effort, 'high');
   assert.equal(req.fallbacks, 'default');
-  assert.deepEqual(req.output_config.format.schema.required, ['feelings', 'strengths', 'adjustments', 'rewrite', 'next_step', 'risk_note', 'companion', 'carry', 'focus_check']);
+  assert.deepEqual(req.output_config.format.schema.required, ['feelings', 'strengths', 'adjustments', 'rewrite', 'next_step', 'risk_note', 'companion', 'carry', 'focus_check', 'checks']);
   assert.deepEqual(req.output_config.format.schema.properties.carry.required, ['opener', 'if_he', 'you_say']);
   assert.match(req.system[0].text, /companion\.note/);
   assert.ok(req.system[0].text.includes(SETUP.situation));
@@ -321,7 +321,7 @@ test('回饋解析：五個固定欄位，多的點數只取前 2 點', () => {
   const raw = MOCK_FEEDBACK('你為什麼又晚了');
   raw.strengths.push('第三點');
   const fb = parseFeedback(jsonReply(raw));
-  assert.deepEqual(Object.keys(fb), ['feelings', 'strengths', 'adjustments', 'rewrite', 'nextStep', 'riskNote', 'companion', 'carry', 'focusCheck']);
+  assert.deepEqual(Object.keys(fb), ['feelings', 'strengths', 'adjustments', 'rewrite', 'nextStep', 'riskNote', 'companion', 'carry', 'focusCheck', 'checks']);
   assert.equal(fb.companion.id, 'anger');
   assert.match(fb.companion.note, /小焰/);
   assert.equal(parseFeedback(jsonReply({ ...raw, companion: { id: 'nobody', note: 'x' } })).companion, null, '小夥伴不對時省略，不影響其他回饋');
@@ -759,4 +759,42 @@ test('生活組的情境不收投稿', async () => {
   const result = await call('contribute', { mode: 'preview', situation: '孩子回家都關房門', dims: { domain: 'life', relation: 'child' } }, { env });
   assert.equal(result.data.type, 'contribution_rejected');
   assert.equal(result.calls.length, 0);
+});
+
+// ---------- 檢查清單與補充細節的例子（2026-12-04） ----------
+
+test('檢查清單：照固定順序五項；做到要引用得到說過的話（不含重練掉的），對不上就算還沒出現', () => {
+  const messages = [
+    { role: 'manager', text: '你到底為什麼又晚了', retracted: true },
+    { role: 'report', text: '規格一直改', retracted: true },
+    { role: 'manager', text: '我看到報表晚了兩天，想聽聽你覺得卡在哪裡？' },
+  ];
+  const data = MOCK_FEEDBACK('我看到報表晚了兩天，想聽聽你覺得卡在哪裡？');
+  data.checks = [
+    { id: 'ask', done: true, quote: '想聽聽你覺得卡在哪裡' },
+    { id: 'fact', done: true, quote: '我看到報表晚了兩天' },
+    { id: 'feeling', done: true, quote: '我真的很失望' },
+    { id: 'next', done: true, quote: '你到底為什麼又晚了' },
+  ];
+  const fb = parseFeedback(jsonReply(data), { messages });
+  assert.deepEqual(fb.checks.map((c) => c.id), ['fact', 'feeling', 'ask', 'listen', 'next']);
+  assert.deepEqual(fb.checks.map((c) => c.done), [true, false, true, false, false], '捏造的、重練掉的、沒寫的都不算');
+  const old = MOCK_FEEDBACK('我看到報表晚了兩天，想聽聽你覺得卡在哪裡？');
+  delete old.checks;
+  assert.equal(parseFeedback(jsonReply(old), { messages }).checks, null, '沒有檢查清單不影響其他回饋');
+  assert.match(buildFeedbackSystem(SETUP), /標準要客觀、一致/);
+});
+
+test('補充細節的例子：只送點選，回三個例子；沒選跟誰談和談什麼時不呼叫 AI', async () => {
+  const ok = await call('hints', { dims: { domain: 'life', relation: 'child', topic: 'teen' } });
+  assert.equal(ok.data.type, 'hints');
+  assert.equal(ok.data.examples.length, 3);
+  assert.equal(ok.calls[0].output_config.effort, 'low');
+  assert.match(ok.calls[0].system[0].text, /人際溝通教練/);
+  assert.match(ok.calls[0].messages[0].content, /我的孩子/);
+  const missing = await call('hints', { dims: { relation: 'boss' } });
+  assert.equal(missing.status, 400);
+  assert.equal(missing.calls.length, 0);
+  const bad = await call('hints', { dims: { relation: 'nobody', topic: 'x' } });
+  assert.equal(bad.status, 400);
 });

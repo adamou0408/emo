@@ -57,7 +57,12 @@ AI 扮演對方陪練 → 教練回饋。受眾是職場與生活的成長情境
     rewrite.original 與 focus_check 的引用對不上就不顯示，不會讓人看到「我沒說過的話」。狀況卡分清事實與推想，不下「你想太多」的結論。
   - 「帶進真實對話」小抄（carry：開場可以說／如果他說／你可以接），在回饋最上方，可複製；紀錄頁不展開也看得到，人資提醒排在它前面。
   - 再練一次帶著上次的 next_step 當「這次刻意練」（focus），只送給回饋、不送給角色扮演；回饋用 focus_check 描述有沒有做到，不打分數。
+  - 檢查清單（2026-12-04 Adam 選，D-004）：不打 1–10 分，改成五個看得到的動作（`practice-data.js` 的 `CHECKS`：事實、感受、問他、接住他、下一步），
+    回饋寫「這次做到 N／5 項」，做到的每項都引用使用者說過的話（`checksFrom` 用 `groundQuote` 把關，重練掉的不算）；
+    再練一次時顯示「上次做到 X 項」。舊紀錄沒有這欄就不顯示。
   - 對練中可以展開狀況卡（不呼叫 AI）。
+  - 補充細節的例子（2026-12-04 Adam 選，D-004）：選了跟誰談和談什麼後，按「看看三個例子」才呼叫 AI（路由 `POST hints`，effort `low`，
+    只送點選、不送使用者寫的字，不計數、不儲存）；點一個放進補充細節。點選變了例子就清掉。
   - 「對方像哪位小夥伴」有「我也看不出來」（2026-12-04 Adam），AI 推想並在 state 寫出一兩種可能。
   - 刻意不做（審查者否決）：練完滿意度問卷、主動追問「談過了嗎」、揭曉「他其實在意的是」、新增伺服器計數。
 - 衡量的是「有沒有真的去談、談得比較好」，不是使用次數。
@@ -71,7 +76,7 @@ AI 扮演對方陪練 → 教練回饋。受眾是職場與生活的成長情境
 | 情境維度與選項 | `public/src/scenario.js` | 描述頁、AI 提示、後端驗證、資料庫計數（`dim_*`） |
 | 情緒小夥伴 | `public/src/companions.js` | 圖鑑、情境維度、狀況卡、回饋、計數 |
 | 快速題 | `public/src/drills.js` | 快速題畫面、提示、計數 |
-| 上限與狀況卡欄位 | `public/src/practice-data.js` | 前後端驗證與畫面 |
+| 上限、狀況卡欄位、回饋檢查清單 | `public/src/practice-data.js` | 前後端驗證與畫面 |
 | 安全關鍵字與提醒文案 | `public/src/practice-safety.js` | 前後端 |
 | AI 訊號種類 | `server/coach.js` 的 `SIGNALS` | 所有 JSON schema 與解析 |
 | 產品名稱與標語 | `public/src/brand.js` | 畫面、本機伺服器；靜態檔由 `test/site.test.js` 檢查一致 |
@@ -109,7 +114,7 @@ AI 扮演對方陪練 → 教練回饋。受眾是職場與生活的成長情境
 - `public/src/practice.js`：練習紀錄（`emo.practice.v2`，舊版 v1 唯讀相容）、邀請碼、呼叫後端（不碰 DOM）。
 - `server/coach.js`：後端邏輯（驗證、組提示、呼叫 Claude、解析）。`functions/api/practice/[action].js` 只是把
   Cloudflare Pages Function 的請求轉進去。路由：`GET /api/practice/status`、`POST verify`、`brief`、`turn`、`feedback`、`drill`、
-  `contribute`（`mode: preview | save`）、`count`（只接受圖鑑的 `resonate`，不需要邀請碼）。邀請碼放在 `x-access-code` 標頭。後端不存狀態：情境（`situation`＋`dims`）與狀況卡由前端每次帶回來，後端驗證。
+  `hints`、`path`、`contribute`（`mode: preview | save`）、`count`（只接受圖鑑的 `resonate`，不需要邀請碼）。邀請碼放在 `x-access-code` 標頭。後端不存狀態：情境（`situation`＋`dims`）與狀況卡由前端每次帶回來，後端驗證。
 - `scripts/mock-claude.mjs`：假的 Claude client，測試和 smoke 用，不連網路。
 - 模型：`claude-opus-5-5`（Claude Opus 5.5）。理由：claude-api skill 的預設就是它，角色扮演要能細膩地依主管語氣
   調整反應、回饋要具體又不貼標籤，需要最好的判斷力；價格比上一代 Opus 低。參數：

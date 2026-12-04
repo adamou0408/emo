@@ -86,7 +86,20 @@ export const MOCK_FEEDBACK = (firstManagerLine, focusCheck = '') => ({
     you_say: '我不是要怪你，規格改了幾次我也想弄清楚，我們一起看哪一段最卡。',
   },
   focus_check: focusCheck,
+  checks: [
+    { id: 'fact', done: false, quote: '' },
+    { id: 'feeling', done: false, quote: '' },
+    { id: 'ask', done: true, quote: '我想聽聽你覺得卡在哪裡' },
+    { id: 'listen', done: false, quote: '' },
+    { id: 'next', done: false, quote: '' },
+  ],
 });
+
+export const MOCK_HINTS = [
+  '他這個月有兩次交件晚了三天，每次問他都說快好了，我不確定他是卡在哪裡。',
+  '上次談完他說會改，但這兩週又一樣，我開始懷疑是不是我交代得不夠清楚。',
+  '我最擔心的是客戶下週要看成果，如果再延誤，我也很難跟上面交代。',
+];
 
 export function createMockClient({ calls = [], override } = {}) {
   return {
@@ -99,6 +112,7 @@ export function createMockClient({ calls = [], override } = {}) {
           if (props.person) return textResponse({ signal: 'none', ...MOCK_BRIEF });
           if (props.small_step) return textResponse({ signal: 'none', ...MOCK_PATH });
           if (props.his_need) return textResponse({ signal: 'none', ...MOCK_DRILL });
+          if (props.examples) return textResponse({ signal: 'none', examples: MOCK_HINTS });
           if (props.ok) return textResponse({ signal: 'none', ok: true, scenario: MOCK_CONTRIBUTION });
           if (props.reply) {
             const last = params.messages[params.messages.length - 1].content;

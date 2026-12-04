@@ -3,10 +3,12 @@
 
 import {
   BRIEF_FIELDS,
+  CHECKS,
   MAX_CHARS,
   MAX_SITUATION_CHARS,
   MAX_TURNS,
   charCount,
+  checksDone,
 } from './practice-data.js';
 import { CRISIS_NOTICE, screen, unlawfulNotice } from './practice-safety.js';
 import { loadVoiceOn, onVoicesReady, saveVoiceOn, speak, stopSpeaking, voiceAvailable } from './voice.js';
@@ -55,6 +57,8 @@ const ps = {
   pendingRetry: null,
   turnAbort: null, // 等他回覆時的 AbortController，「收回這句」用
   openerPicks: [], // 開場說法依點選順序組合（索引）
+  hints: null, // 補充細節的例子（AI 依點選寫的）
+  prevChecks: null, // 再練一次時，上次做到幾項
 };
 
 const turnsUsed = () => ps.messages.filter((m) => m.role === 'manager').length;
@@ -196,6 +200,19 @@ function dimensionHtml(d, busy) {
   </fieldset>`;
 }
 
+// 補充細節的例子：選了跟誰談和談什麼之後，按一下才請 AI 依點選寫三個（只送點選，不送你寫的字）。
+function hintsHtml(busy) {
+  if (!ps.dims.relation || !ps.dims.topic) return '';
+  const loading = ps.busy === 'hints';
+  if (!ps.hints) {
+    return `<p class="hints-row"><button type="button" class="link-btn" data-act="hints" id="pr-hints" ${busy || loading ? 'disabled' : ''}>${loading ? '正在想例子…' : '不知道補充什麼？看看三個例子'}</button></p>`;
+  }
+  return `<div class="hints" id="pr-hints-list">
+    <p class="hint">點一個放進下面的框，再改成你的狀況：</p>
+    ${ps.hints.map((t, i) => `<button type="button" class="opener" data-act="hint" data-index="${i}" ${busy ? 'disabled' : ''}>${escapeHtml(t)}</button>`).join('')}
+  </div>`;
+}
+
 const PLACEHOLDER = {
   work: '例如：他來一年了，很多事都要我細部交代。上次談完他說會改，但這兩週又一樣。',
   life: '例如：孩子升國二後回家就關房門，問他學校的事都說「沒事」。我想好好跟他聊，不想又吵起來。',
@@ -217,6 +234,7 @@ function renderDescribe() {
     ${noticeHtml()}
     <div class="dimensions" id="pr-dimensions">${DIMENSIONS.filter((d) => isDimensionShown(d.id, ps.dims)).map((d) => dimensionHtml(d, busy)).join('')}</div>
     <p class="dims-tools"><span class="hint">選錯了？再點一次就能取消。</span>${Object.entries(ps.dims).some(([k, v]) => k !== 'domain' && v) ? `<button type="button" class="link-btn" data-act="dims-clear" id="pr-dims-clear" ${busy ? 'disabled' : ''}>全部重選</button>` : ''}</p>
+    ${hintsHtml(busy)}
     <label class="field" for="pr-situation"><span>想補充的細節（選填，越具體越像）</span>
       <textarea id="pr-situation" data-field="situation" rows="4" maxlength="${MAX_SITUATION_CHARS}" placeholder="${PLACEHOLDER[domainOf(ps.dims)]}" ${busy ? 'disabled' : ''}>${escapeHtml(ps.situation)}</textarea>
       <span class="counter" data-counter="situation">${count}／${MAX_SITUATION_CHARS}</span></label>
@@ -391,11 +409,24 @@ function riskHtml(fb, { withId = true } = {}) {
   return `<section class="fb risk" ${withId ? 'id="pr-fb-risk"' : ''}><h2>實際談之前先確認</h2><p>${escapeHtml(fb.riskNote)}</p></section>`;
 }
 
-function feedbackHtml(fb, { carry = true, risk = true, focus = '' } = {}) {
+// 檢查清單：做到幾項，每項做到的都引用你說過的話。prev：同一件事上次做到幾項（再練一次時才有）。
+function checksHtml(fb, prev = null) {
+  const done = checksDone(fb.checks);
+  if (done === null) return '';
+  const label = (id) => CHECKS.find((c) => c.id === id)?.label ?? '';
+  return `<section class="fb checks" id="pr-fb-checks">
+    <h2>這次做到 ${done}／${CHECKS.length} 項</h2>
+    ${prev !== null ? `<p class="checks-prev" id="pr-checks-prev">上次做到 ${prev} 項${done > prev ? `，這次多了 ${done - prev} 項` : ''}</p>` : ''}
+    <ul class="check-list">${fb.checks.map((c) => `<li class="${c.done ? 'done' : ''}" data-check="${c.id}"><span class="mark" aria-hidden="true">${c.done ? '✓' : ''}</span><div><strong>${escapeHtml(label(c.id))}</strong>${c.done ? `<p class="quote-line">「${escapeHtml(c.quote)}」</p>` : '<p class="hint">這次還沒出現</p>'}</div></li>`).join('')}</ul>
+  </section>`;
+}
+
+function feedbackHtml(fb, { carry = true, risk = true, focus = '', prevChecks = null } = {}) {
   return `<div class="fb-grid">
     ${risk ? riskHtml(fb) : ''}
     ${focusHtml(fb, focus)}
     ${carry && fb.carry ? carryHtml(fb.carry) : ''}
+    ${checksHtml(fb, prevChecks)}
     <section class="fb" id="pr-fb-feelings">
       <h2>他當下可能的感受</h2>
       <div class="fb-two">
@@ -542,7 +573,7 @@ function renderFeedback() {
     ${illustration('feedback')}
     <h1>練習完成，這是你的回饋</h1>
     <p class="sub">${escapeHtml(ps.setup.brief.title)}</p>
-    ${feedbackHtml(ps.feedback, { focus: ps.focus })}
+    ${feedbackHtml(ps.feedback, { focus: ps.focus, prevChecks: ps.prevChecks })}
     <section class="next-steps" id="pr-next-steps">
       <h2>接下來可以</h2>
       <ol>
@@ -665,6 +696,25 @@ async function enter({ silent = false } = {}) {
   }
   if (ps.step === 'intro') goStep('describe');
   else renderPractice();
+}
+
+async function makeHints() {
+  if (ps.busy || !ps.dims.relation || !ps.dims.topic) return;
+  const dims = { ...ps.dims };
+  ps.busy = 'hints';
+  ps.notice = null;
+  rerender();
+  const result = await api.hints(ps.code, dims);
+  ps.busy = '';
+  if (result.ok && result.type === 'hints') {
+    // 等待時點選又變了，就不顯示對不上的例子。
+    if (JSON.stringify(dims) === JSON.stringify(ps.dims)) ps.hints = result.examples;
+    return rerender({ focus: '#pr-hints-list .opener' });
+  }
+  if (result.ok && result.type === 'crisis') return stopForCrisis();
+  if (result.ok && result.type === 'unlawful') return showUnlawful(result.notice);
+  handleFailure(result);
+  rerender();
 }
 
 async function makeBrief() {
@@ -859,21 +909,33 @@ export function handlePracticeClick(event) {
     // 組別是二選一，再點一次不取消；其他維度再點一次就取消。
     const same = ps.dims[dim] === option && dim !== 'domain';
     ps.dims = keepShownDims({ ...ps.dims, [dim]: same ? '' : option });
+    ps.hints = null; // 點選變了，例子要重想
     rerender({ focus: `[data-dim="${dim}"][data-option="${option}"]` });
+  } else if (act === 'hints') makeHints();
+  else if (act === 'hint') {
+    const text = ps.hints?.[Number(target.dataset.index)];
+    if (!text) return;
+    ps.situation = ps.situation.trim() ? `${ps.situation.trim()}\n${text}` : text;
+    rerender({ focus: '#pr-situation' });
   } else if (act === 'dims-clear') {
+    ps.hints = null;
     ps.dims = ps.dims.domain ? { domain: ps.dims.domain } : {};
     rerender({ focus: '#pr-dimensions .example' });
   } else if (act === 'brief') makeBrief();
   else if (act === 'describe') goStep('describe');
   else if (act === 'start') {
     ps.focus = '';
+    ps.prevChecks = null;
     start();
   } else if (act === 'retry') {
-    // 同樣的狀況再練一次：帶著上次「下次可以試」的那一點。
+    // 同樣的狀況再練一次：帶著上次「下次可以試」的那一點，回饋時對照上次做到幾項。
     ps.focus = focusFromFeedback(ps.feedback);
+    ps.prevChecks = checksDone(ps.feedback?.checks);
     start();
   } else if (act === 'new') {
     ps.focus = '';
+    ps.prevChecks = null;
+    ps.hints = null;
     ps.situation = '';
     ps.dims = {};
     ps.setup = null;
@@ -951,6 +1013,7 @@ export function handlePracticeClick(event) {
     if (!setup) return;
     // 先設好重點，要先輸入邀請碼的那條路（pendingRetry）也會保留。
     ps.focus = focusFromFeedback(record.feedback);
+    ps.prevChecks = checksDone(record.feedback?.checks);
     ps.situation = setup.situation;
     ps.dims = { ...setup.dims };
     if (!ps.codeOk) {
