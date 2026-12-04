@@ -40,6 +40,20 @@ export const MOCK_DRILL = {
   better: '我知道這不在你原本的範圍，先說為什麼找你，再一起看要拿掉哪一件。',
 };
 
+// 找到自己的路：四條路都要有，順序故意打亂（後端會依固定順序排）。
+export const MOCK_PATH = {
+  cares: '你的小焰（生氣）在守護被尊重的感覺，你也很在意能不能繼續成長。',
+  in_hand: ['會議後用一封信確認討論的決定', '把自己的成果整理成一頁，讓別人看得到'],
+  let_go: ['讓他改變在會議上說話的方式'],
+  paths: [
+    { id: 'transfer', needs: '先了解公司內轉的程序、想去的團隊有沒有開缺，以及交接要多久。', fits: '如果你喜歡這家公司，只是想換一個能發揮的位置。' },
+    { id: 'stay', needs: '想清楚哪一條線不能再退，並用「我會怎麼做」說出來。', fits: '如果這份工作的其他部分仍讓你有成就感。' },
+    { id: 'outside', needs: '更新履歷，先跟兩三位外面的朋友聊聊市場行情，不急著決定。', fits: '如果你想累積的能力，在公司裡很難找到位置。' },
+    { id: 'adjust', needs: '準備具體的例子與你希望的調整，跟主管約一個不被打斷的時間。', fits: '如果主管願意聽，只是還不知道你的狀況。' },
+  ],
+  small_step: '這週寫下三件這份工作讓你有成就感的事。',
+};
+
 export const MOCK_CONTRIBUTION = '我把一個臨時的客戶需求交給部屬，他回說這不在他的工作範圍。我想讓他接，但也不想讓他覺得一直被多塞事情。';
 
 // 引用的是逐字稿裡使用者真的說過的那句（後端會比對）。
@@ -83,6 +97,7 @@ export function createMockClient({ calls = [], override } = {}) {
           if (override) return override(params);
           const props = params.output_config?.format?.schema?.properties ?? {};
           if (props.person) return textResponse({ signal: 'none', ...MOCK_BRIEF });
+          if (props.small_step) return textResponse({ signal: 'none', ...MOCK_PATH });
           if (props.his_need) return textResponse({ signal: 'none', ...MOCK_DRILL });
           if (props.ok) return textResponse({ signal: 'none', ok: true, scenario: MOCK_CONTRIBUTION });
           if (props.reply) {

@@ -9,3 +9,4 @@
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-03 | 試用回饋 1～3：重選、開場說法、回饋排版 | lead | single | 高 | 雲端 | S | 0 | 1 | 0 | smoke 新增重選與開場說法步驟；狀況卡 openers 欄位 | 第 4 點轉 OQ-001 |
 | 2026-12-03 | 12 句說完自動分析＋會動的進度條 | lead | single | 高 | 雲端 | S | 0 | 0 | 0 | progressHtml 共用元件；smoke 的 slow() 可拍等待畫面 | |
+| 2026-12-04 | D-001 對方不會改變時：A/B/C 提示與選項、D 找到自己的路 | lead | single | 高 | 雲端 | M | 0 | 2 | 1 | self-path.js SSOT；docs/specs/self-path.md；test/self-path.test.js | 中斷一次（工作程序重啟），從檔案接續 |

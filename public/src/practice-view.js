@@ -9,16 +9,19 @@ import {
   charCount,
 } from './practice-data.js';
 import { CRISIS_NOTICE, UNLAWFUL_NOTICE, screen } from './practice-safety.js';
-import { avatarSvg, companionLabel, getCompanion } from './companions.js';
+import { COMPANIONS, avatarSvg, companionLabel, getCompanion } from './companions.js';
 import { MAX_DRILL_ANSWER, drillSituation, getDrill, nextDrill } from './drills.js';
 import { DIMENSIONS, cleanDims, isScenarioReady } from './scenario.js';
+import { MAX_PATH_NOTE, MAX_PATH_PICKS, VALUES, cleanPathInput, getPath, isPathReady } from './self-path.js';
 import { BRAND } from './brand.js';
 import { escapeHtml } from './html.js';
 import {
+  addPathRecord,
   addRecord,
   createApi,
   focusFromFeedback,
   loadCode,
+  loadPathRecords,
   loadRecords,
   saveCode,
   setupFromRecord,
@@ -29,7 +32,7 @@ let storage = null;
 let view = null;
 
 const ps = {
-  step: 'intro', // intro | describe | brief | chat | feedback | records | crisis | drill
+  step: 'intro', // intro | describe | brief | chat | feedback | records | crisis | drill | path
   status: null, // null（還沒查）| 'loading' | { ready, missing, contribute, codeRequired }
   code: '',
   codeOk: false,
@@ -39,8 +42,9 @@ const ps = {
   setup: null, // { situation, dims, brief }
   messages: [],
   draft: '',
-  busy: '', // '' | 'verify' | 'brief' | 'turn' | 'feedback' | 'drill' | 'contribute'
+  busy: '', // '' | 'verify' | 'brief' | 'turn' | 'feedback' | 'drill' | 'path' | 'contribute'
   drill: null, // { id, answer, result }
+  path: { companions: [], values: [], note: '', result: null }, // 找到自己的路，見 self-path.js
   contribution: null, // null | { state: 'preview' | 'saved' | 'rejected', scenario?, message? }
   notice: null, // { kind: 'unlawful' | 'error', title?, body }
   feedback: null,
@@ -166,6 +170,11 @@ function dimensionHtml(d, busy) {
   </fieldset>`;
 }
 
+// 「找到自己的路」的入口：描述頁最下面，以及選了「守住界線」或「提轉調或離開」的回饋頁。
+const PATH_ENTRY = (busy = false) => `<button type="button" class="drill-entry path-entry" data-act="path" id="pr-path-entry" ${busy ? 'disabled' : ''}>
+      <strong>對方好像不會改變？</strong><span>先整理自己在意什麼、手上有哪些路，約 3 分鐘</span>
+    </button>`;
+
 function renderDescribe() {
   const busy = ps.busy === 'brief';
   const count = charCount(ps.situation);
@@ -183,6 +192,7 @@ function renderDescribe() {
     <button type="button" class="drill-entry" data-act="drill" id="pr-drill-entry" ${busy ? 'disabled' : ''}>
       <strong>沒有特定要談的事？</strong><span>來一題 1 分鐘的快速題</span>
     </button>
+    ${PATH_ENTRY(busy)}
     ${recordsLink()}
     ${GUIDE_LINK}`;
 }
@@ -216,6 +226,7 @@ const PROGRESS = {
   brief: { seconds: 15, steps: ['讀你點選的情境…', '想像他是什麼樣的人…', '找出你可能沒注意到的事…', '快好了，整理成狀況卡…'] },
   feedback: { seconds: 35, steps: ['重讀你們的對話…', '找出你做得好的地方…', '想想哪一句可以換個說法…', '看看你的情緒小夥伴…', '快好了，寫成帶進真實對話的小抄…'] },
   drill: { seconds: 8, steps: ['看看你這句話…', '想想他聽到的感受…', '快好了…'] },
+  path: { seconds: 15, steps: ['聽聽你的小夥伴在說什麼…', '整理你在意的事…', '看看你手上有哪些路…', '快好了，寫下這週的一小步…'] },
 };
 
 function progressHtml(kind) {
@@ -355,6 +366,66 @@ function feedbackHtml(fb, { carry = true, risk = true, focus = '' } = {}) {
     <section class="fb" id="pr-fb-next"><h2>下次可以試</h2><p>${escapeHtml(fb.nextStep)}</p></section>`;
 }
 
+function pickHtml(kind, items, selected, busy) {
+  return items.map((o) => `<button type="button" class="example" data-act="path-${kind}" data-id="${o.id}" aria-pressed="${selected.includes(o.id)}" ${busy ? 'disabled' : ''}>${escapeHtml(o.label)}</button>`).join('');
+}
+
+function pathResultHtml(r, { withIds = true } = {}) {
+  const id = (x) => (withIds ? `id="${x}"` : '');
+  const list = (items) => `<ul>${items.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ul>`;
+  return `
+    <section class="fb" ${id('pr-path-cares')}><h2>你在意的</h2><p>${escapeHtml(r.cares)}</p></section>
+    <section class="fb fb-points">
+      <div class="good" ${id('pr-path-inhand')}><h2>在你手上的</h2>${list(r.inHand)}</div>
+      ${r.letGo.length ? `<div ${id('pr-path-letgo')}><h2>可以放下的</h2>${list(r.letGo)}</div>` : ''}
+    </section>
+    <section class="fb" ${id('pr-path-roads')}>
+      <h2>你手上的四條路</h2>
+      <p class="hint">沒有哪一條比較好，選哪條由你決定。</p>
+      ${r.paths.map((p) => `<div class="road" data-road="${p.id}">
+        <h3>${escapeHtml(getPath(p.id)?.label ?? '')}</h3>
+        <p><span>需要什麼</span>${escapeHtml(p.needs)}</p>
+        <p><span>什麼時候適合</span>${escapeHtml(p.fits)}</p>
+        ${withIds ? `<button type="button" class="btn ghost block" data-act="path-practice" data-id="${p.id}">去練這條路要談的話</button>` : ''}
+      </div>`).join('')}
+    </section>
+    <section class="fb" ${id('pr-path-step')}><h2>這週的一小步</h2><p>${escapeHtml(r.smallStep)}</p></section>`;
+}
+
+function renderPath() {
+  const busy = ps.busy === 'path';
+  const p = ps.path;
+  if (p.result) {
+    view.innerHTML = `
+      <p class="stepper">找到自己的路</p>
+      <h1>你的路，你來選</h1>
+      <p class="sub">不再把力氣放在讓他改變，先把自己照顧好。</p>
+      ${pathResultHtml(p.result)}
+      <button type="button" class="btn ghost block" data-act="path-again" id="pr-path-again">重新整理一次</button>
+      <button type="button" class="btn ghost block" data-act="home">回到練習</button>
+      <p class="hint">這張卡已經存在這台裝置的瀏覽器裡，伺服器不會留下。</p>`;
+    return;
+  }
+  const count = charCount(p.note);
+  view.innerHTML = `
+    <p class="stepper">找到自己的路</p>
+    <h1>先照顧自己</h1>
+    <p class="sub">有些人確實不會因為一場對話就改變。這不代表誰做錯了什麼，我們先看看你在意什麼、手上有哪些路。</p>
+    ${noticeHtml()}
+    <fieldset class="dimension" id="pr-path-companions"><legend>最近最常出現的是哪幾位小夥伴？（最多 ${MAX_PATH_PICKS} 位）</legend>
+      <div class="examples">${pickHtml('companion', COMPANIONS.map((c) => ({ id: c.id, label: `${c.name}・${c.emotion}` })), p.companions, busy)}</div>
+    </fieldset>
+    <fieldset class="dimension" id="pr-path-values"><legend>在這份工作裡，你在意的是……（最多 ${MAX_PATH_PICKS} 個）</legend>
+      <div class="examples">${pickHtml('value', VALUES, p.values, busy)}</div>
+    </fieldset>
+    <label class="field" for="pr-path-note"><span>想多說一點（選填）</span>
+      <textarea id="pr-path-note" data-field="pathNote" rows="3" maxlength="${MAX_PATH_NOTE}" placeholder="例如：主管每次開會都當眾否定我的提案，私下談過三次都一樣。" ${busy ? 'disabled' : ''}>${escapeHtml(p.note)}</textarea>
+      <span class="counter" data-counter="pathNote">${count}／${MAX_PATH_NOTE}</span></label>
+    <button type="button" class="btn primary block" data-act="path-make" id="pr-path-make" ${busy || !isPathReady(p) ? 'disabled' : ''}>${busy ? '正在整理…' : '整理我的路'}</button>
+    ${busy ? progressHtml('path') : ''}
+    <button type="button" class="btn ghost block" data-act="home">回到練習</button>`;
+}
+
 function renderDrill() {
   const d = getDrill(ps.drill.id);
   const c = getCompanion(d.companion);
@@ -417,6 +488,7 @@ function renderFeedback() {
     <p class="sub">${escapeHtml(ps.setup.brief.title)}</p>
     ${feedbackHtml(ps.feedback, { focus: ps.focus })}
     ${contributionHtml()}
+    ${ps.setup?.dims?.goal === 'selfcare' || ps.setup?.dims?.topic === 'move' ? PATH_ENTRY() : ''}
     <button type="button" class="btn primary block" data-act="retry" id="pr-retry">用同樣的狀況再練一次</button>
     <button type="button" class="btn ghost block" data-act="new">練另一件事</button>
     <p class="hint">這份回饋已經存在這台裝置的瀏覽器裡。</p>`;
@@ -435,10 +507,17 @@ function renderRecords() {
     <details><summary>看回饋</summary>${feedbackHtml(r.feedback, { carry: false, risk: false, focus: r.focus })}</details>
     ${setupFromRecord(r) ? `<button type="button" class="btn ghost" data-act="retry-record" data-id="${escapeHtml(r.id)}">用這個狀況再練一次</button>` : ''}
   </article>`).join('');
+  const paths = loadPathRecords(storage).map((r) => `<article class="record path-record">
+    <time datetime="${escapeHtml(r.at)}">${dateFormat.format(new Date(r.at))}</time>
+    <p class="record-title">找到自己的路</p>
+    <p class="hint">${escapeHtml(r.result.cares)}</p>
+    <details><summary>看整理的卡</summary>${pathResultHtml(r.result, { withIds: false })}</details>
+  </article>`).join('');
   view.innerHTML = `
     <h1>過去的練習</h1>
     <p class="sub">${records.length ? `一共 ${records.length} 次練習，只存在這台裝置。` : '這裡還是空的。'}</p>
     ${items}
+    ${paths ? `<h2 class="records-sub" id="pr-path-records">整理過的路</h2>${paths}` : ''}
     <button type="button" class="btn primary block" data-act="home">回到練習</button>`;
 }
 
@@ -463,6 +542,7 @@ export function renderPractice() {
     records: renderRecords,
     crisis: renderCrisis,
     drill: renderDrill,
+    path: renderPath,
   };
   // 還沒通過邀請碼就只能看說明與過去的紀錄。
   if (!ps.codeOk && !['intro', 'records', 'crisis'].includes(ps.step)) ps.step = 'intro';
@@ -586,6 +666,28 @@ async function say() {
   rerender({ scroll: true });
 }
 
+async function makePath() {
+  const input = cleanPathInput(ps.path);
+  if (!input || !isPathReady(input) || ps.busy) return;
+  const flagged = screen({ situation: input.note }, []);
+  if (flagged === 'crisis') return stopForCrisis();
+  if (flagged === 'unlawful') return showUnlawful();
+  ps.busy = 'path';
+  ps.notice = null;
+  rerender({ scroll: true });
+  const result = await api.path(ps.code, input);
+  ps.busy = '';
+  if (result.ok && result.type === 'path') {
+    ps.path = { ...ps.path, result: result.result };
+    addPathRecord(storage, { input, result: result.result });
+    return goStep('path');
+  }
+  if (result.ok && result.type === 'crisis') return stopForCrisis();
+  if (result.ok && result.type === 'unlawful') return showUnlawful(result.notice);
+  handleFailure(result);
+  rerender();
+}
+
 function startDrill() {
   ps.drill = { id: nextDrill(ps.drill?.id).id, answer: '', result: null };
   goStep('drill');
@@ -707,6 +809,30 @@ export function handlePracticeClick(event) {
   }
   else if (act === 'copy-carry') copyCarry(target);
   else if (act === 'drill' || act === 'drill-next') startDrill();
+  else if (act === 'path') {
+    ps.path = { companions: [], values: [], note: '', result: null };
+    goStep('path');
+  } else if (act === 'path-companion' || act === 'path-value') {
+    const key = act === 'path-companion' ? 'companions' : 'values';
+    const list = ps.path[key];
+    const on = list.includes(id);
+    if (!on && list.length >= MAX_PATH_PICKS) return;
+    ps.path = { ...ps.path, [key]: on ? list.filter((x) => x !== id) : [...list, id] };
+    rerender({ focus: `[data-act="${act}"][data-id="${id}"]` });
+  } else if (act === 'path-make') makePath();
+  else if (act === 'path-again') {
+    ps.path = { ...ps.path, result: null };
+    goStep('path');
+  } else if (act === 'path-practice') {
+    // 帶著這條路的點選去描述頁；「留下守住界線」時，把剛才寫的描述也帶過去。
+    const road = getPath(id);
+    if (!road) return;
+    ps.dims = { ...road.practice };
+    ps.situation = id === 'stay' ? ps.path.note : '';
+    ps.setup = null;
+    ps.focus = '';
+    goStep('describe');
+  }
   else if (act === 'drill-full') {
     const drill = getDrill(ps.drill.id);
     ps.situation = drillSituation(drill);
@@ -746,6 +872,7 @@ export function handlePracticeInput(event) {
   if (field === 'draft') ps.draft = event.target.value;
   else if (field === 'situation') ps.situation = event.target.value;
   else if (field === 'drillAnswer' && ps.drill) ps.drill.answer = event.target.value;
+  else if (field === 'pathNote') ps.path.note = event.target.value;
   const counter = view.querySelector(`[data-counter="${field}"]`);
   if (counter) counter.textContent = counter.textContent.replace(/^\d+/, String(charCount(event.target.value)));
   if (field === 'draft') {
@@ -755,6 +882,10 @@ export function handlePracticeInput(event) {
   if (field === 'drillAnswer') {
     const send = view.querySelector('#pr-drill-send');
     if (send) send.disabled = Boolean(ps.busy) || !ps.drill.answer.trim();
+  }
+  if (field === 'pathNote') {
+    const make = view.querySelector('#pr-path-make');
+    if (make) make.disabled = Boolean(ps.busy) || !isPathReady(ps.path);
   }
   if (field === 'situation') {
     const next = view.querySelector('#pr-brief');

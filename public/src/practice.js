@@ -3,10 +3,12 @@
 
 import { BRIEF_FIELDS, MAX_BRIEF_CHARS } from './practice-data.js';
 import { cleanDims, isScenarioReady } from './scenario.js';
+import { PATH_IDS, cleanPathInput } from './self-path.js';
 
 export const PRACTICE_KEY = 'emo.practice.v2';
 export const LEGACY_PRACTICE_KEY = 'emo.practice.v1';
 export const CODE_KEY = 'emo.practice.code.v1';
+export const PATH_KEY = 'emo.path.v1'; // 「找到自己的路」整理過的卡，只存在這台裝置
 const MAX_RECORDS = 50;
 
 // 舊版（固定情境清單）留下的紀錄：只顯示，不能再練。
@@ -105,6 +107,26 @@ export function setupFromRecord(record) {
   return { situation, dims, brief: { ...record.brief } };
 }
 
+// ---------- 找到自己的路 ----------
+
+function isValidPathRecord(r) {
+  return r && typeof r.id === 'string' && typeof r.at === 'string' && r.result && typeof r.result.cares === 'string'
+    && Array.isArray(r.result.paths) && r.result.paths.every((p) => PATH_IDS.includes(p?.id));
+}
+
+export function loadPathRecords(storage) {
+  const list = readJson(storage, PATH_KEY, []);
+  return (Array.isArray(list) ? list : []).filter(isValidPathRecord).sort((a, b) => b.at.localeCompare(a.at));
+}
+
+// 存下點選的內容、選填的描述與整理結果；不存在伺服器。
+export function addPathRecord(storage, { input, result }, { now = new Date(), rng = Math.random } = {}) {
+  const at = now.toISOString();
+  const record = { id: `${at}-${Math.floor(rng() * 1e9).toString(36)}`, at, input: cleanPathInput(input) ?? {}, result };
+  storage.setItem(PATH_KEY, JSON.stringify([record, ...loadPathRecords(storage)].slice(0, MAX_RECORDS)));
+  return record;
+}
+
 export function loadCode(storage) {
   const code = readJson(storage, CODE_KEY, '');
   return typeof code === 'string' ? code : '';
@@ -153,6 +175,7 @@ export function createApi(fetchImpl = (...args) => fetch(...args)) {
     brief: (code, { situation, dims }) => request(fetchImpl, 'brief', { code, body: { situation, dims } }),
     turn: (code, setup, messages) => request(fetchImpl, 'turn', { code, body: { setup, messages } }),
     feedback: (code, setup, messages, focus = '') => request(fetchImpl, 'feedback', { code, body: { setup, messages, focus } }),
+    path: (code, { companions, values, note }) => request(fetchImpl, 'path', { code, body: { companions, values, note } }),
     drill: (code, drillId, answer) => request(fetchImpl, 'drill', { code, body: { drillId, answer } }),
     contributePreview: (code, { situation, dims }) => request(fetchImpl, 'contribute', { code, body: { mode: 'preview', situation, dims } }),
     contributeSave: (code, scenario, hisCompanion, yourCompanion) => request(fetchImpl, 'contribute', {
