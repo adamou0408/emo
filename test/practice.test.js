@@ -35,7 +35,7 @@ test('情境維度是單一事實來源：每個維度與選項 id 不重複，�
     assert.equal(new Set(d.options.map((o) => o.id)).size, d.options.length, d.id);
     for (const o of d.options) assert.ok(o.label, `${d.id}.${o.id}`);
   }
-  assert.deepEqual(DIMENSIONS.find((d) => d.id === 'companion').options.map((o) => o.id), COMPANIONS.map((c) => c.id));
+  assert.deepEqual(DIMENSIONS.find((d) => d.id === 'companion').options.map((o) => o.id), [...COMPANIONS.map((c) => c.id), 'unknown'], '小夥伴來自 companions.js，加上「我也看不出來」');
   assert.equal(getOption('relation', 'boss').role, '主管');
   assert.equal(counterpartRole({ relation: 'other' }), '談話對象', '其他人：依描述判斷是誰');
   assert.deepEqual(BRIEF_FIELDS.map((f) => f.id), ['person', 'state', 'blindSpot', 'risk']);
