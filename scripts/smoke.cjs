@@ -106,7 +106,13 @@ const PORT = 5174;
       assert.ok(await page.locator('[data-dim="relation"][data-option="other"]').isVisible(), '清單外的對象可以選「其他人」');
       assert.ok(await page.locator('[data-dim="topic"][data-option="move"]').isVisible(), '可以練習提轉調或離開');
       assert.ok(await page.locator('[data-dim="goal"][data-option="selfcare"]').isVisible(), '可以選「不再期待他改變」');
+      // 選項依「跟誰談」換說法：跟主管談時是「他同意我的提議」；換成部屬，提轉調消失
+      await pick('relation', 'boss');
+      assert.ok(await page.locator('[data-dim="goal"][data-option="accept"]').textContent().then((t) => t.includes('他同意我的提議')));
+      await pick('topic', 'move');
       await pick('relation', 'report');
+      assert.equal(await page.locator('[data-dim="topic"][data-option="move"]').count(), 0, '跟部屬談時沒有「我想提轉調或離開」');
+      assert.equal(await page.locator('[data-dim="topic"][aria-pressed="true"]').count(), 0, '換關係後拿掉對不上的點選');
       assert.ok(await page.locator('#pr-brief').isDisabled(), '只選跟誰談還不夠');
       await pick('topic', 'delivery');
       assert.ok(!(await page.locator('#pr-brief').isDisabled()), '跟誰談＋談什麼就能開始');
@@ -163,9 +169,31 @@ const PORT = 5174;
       assert.equal(await page.locator('#pr-openers .opener').count(), 3, '三種開場說法');
       await shot('4c-openers');
       await noOverflow('開場說法');
-      await page.locator('#pr-openers .opener').nth(1).tap();
-      assert.equal(await page.inputValue('#pr-say'), MOCK_BRIEF.openers[1]);
+      assert.equal(await page.locator('[data-scene="chat"]').count(), 1, '還沒開口時有對練插畫');
+      // 複選：照點的順序接起來，再點一次拿掉
+      await page.locator('#pr-openers .opener').nth(2).tap();
+      await page.locator('#pr-openers .opener').nth(0).tap();
+      assert.equal(await page.inputValue('#pr-say'), MOCK_BRIEF.openers[2] + MOCK_BRIEF.openers[0], '依點選順序組合');
+      assert.equal(await page.locator('#pr-openers .opener').nth(0).locator('.order').textContent(), '2');
+      await shot('4d-openers-multi');
+      await page.locator('#pr-openers .opener').nth(2).tap();
+      assert.equal(await page.inputValue('#pr-say'), MOCK_BRIEF.openers[0], '再點一次就拿掉');
+      assert.equal(await page.locator('#pr-openers .opener').nth(0).locator('.order').textContent(), '1');
       assert.ok(!(await page.locator('#pr-send').isDisabled()), '點了說法就能送出');
+      await page.fill('#pr-say', '');
+
+      // 打錯字送出：他還沒回之前可以收回，這句不算，放回輸入框
+      slow('turn');
+      await page.fill('#pr-say', '我們來談談禁度');
+      await page.locator('#pr-send').tap();
+      await page.locator('#pr-unsend').waitFor();
+      await shot('4e-unsend');
+      await page.locator('#pr-unsend').tap();
+      assert.equal(await page.inputValue('#pr-say'), '我們來談談禁度', '收回的句子放回輸入框');
+      assert.equal(await page.locator('.msg').count(), 0, '收回的那句不留在對話裡');
+      assert.match(await page.locator('#pr-turns').textContent(), /已說 0／12 句/, '收回不算回合');
+      await page.waitForTimeout(1700);
+      assert.equal(await page.locator('.msg').count(), 0, '原本的回覆到了也不會出現');
       await page.fill('#pr-say', '');
 
       // 對練中可以展開狀況卡，不用離開對話；重畫後仍保持展開
@@ -426,6 +454,33 @@ const PORT = 5174;
       assert.equal(new URL(page.url()).search, '', '網址不應留著描述內容');
       await page.locator('#pr-guide').waitFor();
       await ctx.close();
+    }
+    // 平板與電腦：版面放寬、不橫向捲動，插畫在
+    env.ANTHROPIC_API_KEY = 'mock-key';
+    delete env.ACCESS_CODE;
+    for (const [name, viewport] of [['tablet', { width: 820, height: 1180 }], ['desktop', { width: 1366, height: 900 }]]) {
+      const page = await browser.newPage({ viewport });
+      page.on('pageerror', (e) => errors.push(`${name}: ${e}`));
+      await page.goto(`http://localhost:${PORT}/`);
+      await page.locator('#pr-enter').click();
+      await page.locator('#pr-situation').waitFor();
+      assert.equal(await page.locator('[data-scene="describe"]').count(), 1);
+      const appWidth = await page.locator('.app').evaluate((el) => el.getBoundingClientRect().width);
+      assert.ok(appWidth > 600, `${name} 版面要比手機寬（${appWidth}px）`);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${name} 不應橫向捲動`);
+      await page.screenshot({ path: join(OUT, `${name}-describe.png`), fullPage: true });
+      await page.locator('[data-dim="relation"][data-option="report"]').click();
+      await page.locator('[data-dim="topic"][data-option="delivery"]').click();
+      await page.locator('#pr-brief').click();
+      await page.locator('#pr-start').click();
+      await page.fill('#pr-say', '你到底為什麼又晚了！');
+      await page.locator('#pr-send').click();
+      await page.locator('.msg.report').waitFor();
+      await page.locator('#pr-finish').click();
+      await page.locator('#pr-fb-feelings').waitFor();
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${name} 回饋頁不應橫向捲動`);
+      await page.screenshot({ path: join(OUT, `${name}-feedback.png`), fullPage: true });
+      await page.close();
     }
     assert.deepEqual(errors, [], '瀏覽器不應有錯誤');
     console.log(`smoke OK，截圖在 ${OUT}`);

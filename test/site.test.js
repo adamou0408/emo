@@ -113,3 +113,14 @@ test('離線快取清單涵蓋所有頁面程式', () => {
 test('service worker 每次都回伺服器確認版本，不受網域的瀏覽器快取設定影響', () => {
   assert.match(read('sw.js'), /fetch\(request, \{ cache: 'no-cache' \}\)/);
 });
+
+test('每個畫面都有插畫，插畫是裝飾、不帶文字資訊（2026-12-04）', async () => {
+  const { SCENE_IDS, illustration } = await import('../public/src/illustrations.js');
+  for (const id of ['welcome', 'describe', 'brief', 'chat', 'feedback', 'drill', 'path', 'records', 'care']) {
+    assert.ok(SCENE_IDS.includes(id), `缺少 ${id} 插畫`);
+    const html = illustration(id);
+    assert.match(html, /aria-hidden="true"/);
+    assert.match(html, /<svg viewBox="0 0 320 160"/);
+  }
+  assert.equal(illustration('nope'), '');
+});
