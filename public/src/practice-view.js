@@ -8,10 +8,10 @@ import {
   MAX_TURNS,
   charCount,
 } from './practice-data.js';
-import { CRISIS_NOTICE, UNLAWFUL_NOTICE, screen } from './practice-safety.js';
+import { CRISIS_NOTICE, screen, unlawfulNotice } from './practice-safety.js';
 import { COMPANIONS, avatarSvg, companionLabel, getCompanion } from './companions.js';
 import { MAX_DRILL_ANSWER, drillSituation, getDrill, nextDrill } from './drills.js';
-import { DIMENSIONS, cleanDims, isScenarioReady, keepShownDims, shownOptions } from './scenario.js';
+import { DIMENSIONS, cleanDims, domainOf, isDimensionShown, isLife, isScenarioReady, keepShownDims, shownOptions } from './scenario.js';
 import { MAX_PATH_NOTE, MAX_PATH_PICKS, VALUES, cleanPathInput, getPath, isPathReady } from './self-path.js';
 import { BRAND } from './brand.js';
 import { illustration } from './illustrations.js';
@@ -165,14 +165,37 @@ function renderIntro() {
     ${PRIVACY}`;
 }
 
+// 練習的四個步驟（2026-12-04 Adam：同事不知道下一步要點哪裡、是不是就結束了）。每個主要畫面最上面都標出現在在哪一步。
+const STEPS = [
+  { id: 'describe', label: '搭情境' },
+  { id: 'brief', label: '讀懂狀況' },
+  { id: 'chat', label: '對練' },
+  { id: 'feedback', label: '看回饋' },
+];
+
+function stepsHtml(current) {
+  const at = STEPS.findIndex((st) => st.id === current);
+  return `<ol class="steps-nav" id="pr-steps" aria-label="練習步驟">${STEPS.map((st, i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}"${i === at ? ' aria-current="step"' : ''}><span class="n">${i < at ? '✓' : i + 1}</span>${st.label}</li>`).join('')}</ol>`;
+}
+
+// 下一步要做什麼：一句話，放在主要按鈕旁邊。
+const nextHint = (text, id = 'pr-next-hint') => `<p class="next-hint" id="${id}"><span>下一步</span>${text}</p>`;
+
 function dimensionHtml(d, busy) {
-  return `<fieldset class="dimension" data-dimension="${d.id}">
+  // 組別（職場／生活）沒點選時當成職場，所以「職場」顯示成已選；再點一次不會取消（見 handlePracticeClick）。
+  const selected = d.id === 'domain' ? domainOf(ps.dims) : ps.dims[d.id];
+  return `<fieldset class="dimension${d.id === 'domain' ? ' domain-switch' : ''}" data-dimension="${d.id}">
     <legend>${escapeHtml(d.question)}</legend>
     <div class="examples">
-      ${shownOptions(d.id, ps.dims).map((o) => `<button type="button" class="example" data-act="dim" data-dim="${d.id}" data-option="${o.id}" aria-pressed="${ps.dims[d.id] === o.id}" ${busy ? 'disabled' : ''}>${escapeHtml(o.label)}</button>`).join('')}
+      ${shownOptions(d.id, ps.dims).map((o) => `<button type="button" class="example" data-act="dim" data-dim="${d.id}" data-option="${o.id}" aria-pressed="${selected === o.id}" ${busy ? 'disabled' : ''}>${escapeHtml(o.label)}</button>`).join('')}
     </div>
   </fieldset>`;
 }
+
+const PLACEHOLDER = {
+  work: '例如：他來一年了，很多事都要我細部交代。上次談完他說會改，但這兩週又一樣。',
+  life: '例如：孩子升國二後回家就關房門，問他學校的事都說「沒事」。我想好好跟他聊，不想又吵起來。',
+};
 
 // 「找到自己的路」的入口：描述頁最下面，以及選了「守住界線」或「提轉調或離開」的回饋頁。
 const PATH_ENTRY = (busy = false) => `<button type="button" class="drill-entry path-entry" data-act="path" id="pr-path-entry" ${busy ? 'disabled' : ''}>
@@ -183,21 +206,24 @@ function renderDescribe() {
   const busy = ps.busy === 'brief';
   const count = charCount(ps.situation);
   view.innerHTML = `
+    ${stepsHtml('describe')}
     ${illustration('describe')}
     <h1>這次要談什麼？</h1>
     <p class="sub">點幾個選項搭出情境，想到細節再補充。AI 會先幫你讀懂狀況，再扮演對方陪你練。</p>
     ${noticeHtml()}
-    <div class="dimensions" id="pr-dimensions">${DIMENSIONS.map((d) => dimensionHtml(d, busy)).join('')}</div>
-    <p class="dims-tools"><span class="hint">選錯了？再點一次就能取消。</span>${Object.values(ps.dims).some(Boolean) ? `<button type="button" class="link-btn" data-act="dims-clear" id="pr-dims-clear" ${busy ? 'disabled' : ''}>全部重選</button>` : ''}</p>
+    <div class="dimensions" id="pr-dimensions">${DIMENSIONS.filter((d) => isDimensionShown(d.id, ps.dims)).map((d) => dimensionHtml(d, busy)).join('')}</div>
+    <p class="dims-tools"><span class="hint">選錯了？再點一次就能取消。</span>${Object.entries(ps.dims).some(([k, v]) => k !== 'domain' && v) ? `<button type="button" class="link-btn" data-act="dims-clear" id="pr-dims-clear" ${busy ? 'disabled' : ''}>全部重選</button>` : ''}</p>
     <label class="field" for="pr-situation"><span>想補充的細節（選填，越具體越像）</span>
-      <textarea id="pr-situation" data-field="situation" rows="4" maxlength="${MAX_SITUATION_CHARS}" placeholder="例如：他來一年了，很多事都要我細部交代。上次談完他說會改，但這兩週又一樣。" ${busy ? 'disabled' : ''}>${escapeHtml(ps.situation)}</textarea>
+      <textarea id="pr-situation" data-field="situation" rows="4" maxlength="${MAX_SITUATION_CHARS}" placeholder="${PLACEHOLDER[domainOf(ps.dims)]}" ${busy ? 'disabled' : ''}>${escapeHtml(ps.situation)}</textarea>
       <span class="counter" data-counter="situation">${count}／${MAX_SITUATION_CHARS}</span></label>
     <button type="button" class="btn primary block" data-act="brief" id="pr-brief" ${busy || !isScenarioReady(ps.dims, ps.situation) ? 'disabled' : ''}>${busy ? '正在讀懂狀況…' : '讀懂狀況'}</button>
-    ${busy ? progressHtml('brief') : '<p class="hint" id="pr-ready-hint">選了「跟誰談」和「談什麼」，或寫一段描述，就能開始。</p>'}
-    <button type="button" class="drill-entry" data-act="drill" id="pr-drill-entry" ${busy ? 'disabled' : ''}>
+    ${busy ? progressHtml('brief') : isScenarioReady(ps.dims, ps.situation)
+    ? nextHint('按上面的「讀懂狀況」，AI 會先整理一張狀況卡給你看。', 'pr-ready-hint')
+    : '<p class="hint" id="pr-ready-hint">選了「跟誰談」和「談什麼」，或寫一段描述，就能開始。</p>'}
+    ${isLife(ps.dims) ? '' : `<button type="button" class="drill-entry" data-act="drill" id="pr-drill-entry" ${busy ? 'disabled' : ''}>
       <strong>沒有特定要談的事？</strong><span>來一題 1 分鐘的快速題</span>
     </button>
-    ${PATH_ENTRY(busy)}
+    ${PATH_ENTRY(busy)}`}
     ${recordsLink()}
     ${GUIDE_LINK}`;
 }
@@ -218,10 +244,12 @@ function briefHtml(brief) {
 function renderBrief() {
   const { brief } = ps.setup;
   view.innerHTML = `
+    ${stepsHtml('brief')}
     ${illustration('brief')}
     <h1 id="pr-brief-title">${escapeHtml(brief.title)}</h1>
     <p class="sub">開口前，先看看這張狀況卡。</p>
     ${briefHtml(brief)}
+    ${nextHint('按「開始對練」，AI 會扮演他，你先說第一句。說幾句之後就能看回饋。')}
     <button type="button" class="btn primary block" data-act="start" id="pr-start">開始對練</button>
     <button type="button" class="btn ghost block" data-act="describe" id="pr-back-describe">回去改選項或描述</button>`;
 }
@@ -295,7 +323,12 @@ function renderChat() {
   const busyLine = ps.busy === 'turn'
     ? '<p class="typing" id="pr-typing">他正在想怎麼回<span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p><p class="unsend-row"><button type="button" class="link-btn" data-act="unsend" id="pr-unsend">打錯了？收回這句</button></p>'
     : ps.busy === 'feedback' ? `<p class="typing" id="pr-typing">${full ? `${MAX_TURNS} 句都說完了，` : ''}教練正在整理回饋</p>` : '';
+  // 什麼時候可以結束：還沒說話時說怎麼開始；說了幾句後提醒可以看回饋。
+  const guide = ps.busy || full ? '' : used === 0
+    ? nextHint(`先說第一句，他會回你。一來一往說幾句，談得差不多就按最下面的「結束對練，看回饋」；說滿 ${MAX_TURNS} 句會自動看回饋。`, 'pr-chat-hint')
+    : used >= 3 ? nextHint('覺得談得差不多了，就按最下面的「結束對練，看回饋」。想多試幾句也可以。', 'pr-chat-hint') : '';
   view.innerHTML = `
+    ${stepsHtml('chat')}
     <div class="chat-head">
       <p class="chat-title">${escapeHtml(brief.title)}</p>
       <p class="chat-count" id="pr-turns">已說 ${used}／${MAX_TURNS} 句</p>
@@ -321,7 +354,8 @@ function renderChat() {
         <button type="submit" class="btn primary" id="pr-send" ${disabled || !ps.draft.trim() ? 'disabled' : ''}>送出</button>
       </div>
     </form>`}
-    ${ps.busy === 'feedback' ? '' : `<button type="button" class="btn ghost block" data-act="finish" id="pr-finish" ${used === 0 || ps.busy ? 'disabled' : ''}>結束對練，看回饋</button>`}`;
+    ${guide}
+    ${ps.busy === 'feedback' ? '' : `<button type="button" class="btn ${used >= 3 ? 'primary' : 'ghost'} block" data-act="finish" id="pr-finish" ${used === 0 || ps.busy ? 'disabled' : ''}>結束對練，看回饋</button>`}`;
 }
 
 function listHtml(items) {
@@ -475,7 +509,7 @@ function renderDrill() {
 }
 
 function contributionHtml() {
-  if (!ps.status?.contribute || !ps.setup) return '';
+  if (!ps.status?.contribute || !ps.setup || isLife(ps.setup.dims)) return '';
   const c = ps.contribution;
   const busy = ps.busy === 'contribute';
   if (!c) {
@@ -499,15 +533,23 @@ function contributionHtml() {
 
 function renderFeedback() {
   view.innerHTML = `
+    ${stepsHtml('feedback')}
     ${illustration('feedback')}
-    <h1>這次的回饋</h1>
+    <h1>練習完成，這是你的回饋</h1>
     <p class="sub">${escapeHtml(ps.setup.brief.title)}</p>
     ${feedbackHtml(ps.feedback, { focus: ps.focus })}
-    ${contributionHtml()}
+    <section class="next-steps" id="pr-next-steps">
+      <h2>接下來可以</h2>
+      <ol>
+        <li><strong>帶著最上面的小抄，去真的談。</strong>複製下來，開口前再看一次。</li>
+        <li><strong>想更有把握？</strong>用同樣的狀況再練一次，這次會帶著「下次可以試」的那一點。</li>
+      </ol>
+      <button type="button" class="btn primary block" data-act="retry" id="pr-retry">用同樣的狀況再練一次</button>
+      <button type="button" class="btn ghost block" data-act="new">練另一件事</button>
+    </section>
     ${ps.setup?.dims?.goal === 'selfcare' || ps.setup?.dims?.topic === 'move' ? PATH_ENTRY() : ''}
-    <button type="button" class="btn primary block" data-act="retry" id="pr-retry">用同樣的狀況再練一次</button>
-    <button type="button" class="btn ghost block" data-act="new">練另一件事</button>
-    <p class="hint">這份回饋已經存在這台裝置的瀏覽器裡。</p>`;
+    ${contributionHtml()}
+    <p class="hint">這份回饋已經存在這台裝置的瀏覽器裡，之後可以在「過去的練習」找到。</p>`;
 }
 
 const dateFormat = new Intl.DateTimeFormat('zh-TW', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
@@ -579,7 +621,7 @@ function stopForCrisis() {
   goStep('crisis');
 }
 
-function showUnlawful(notice = UNLAWFUL_NOTICE) {
+function showUnlawful(notice = unlawfulNotice({ life: isLife(ps.step === 'describe' ? ps.dims : ps.setup?.dims) })) {
   ps.notice = { kind: 'unlawful', ...notice };
   rerender({ scroll: true });
 }
@@ -624,7 +666,7 @@ async function makeBrief() {
   const situation = ps.situation.trim();
   const dims = { ...ps.dims };
   if (!isScenarioReady(dims, situation) || ps.busy) return;
-  const flagged = screen({ situation }, []);
+  const flagged = screen({ situation }, [], { life: isLife(dims) });
   if (flagged === 'crisis') return stopForCrisis();
   if (flagged === 'unlawful') return showUnlawful();
   ps.busy = 'brief';
@@ -660,7 +702,7 @@ async function say() {
     return rerender();
   }
   const messages = [...ps.messages, { role: 'manager', text }];
-  const flagged = screen(ps.setup, messages);
+  const flagged = screen(ps.setup, messages, { life: isLife(ps.setup.dims) });
   if (flagged === 'crisis') return stopForCrisis();
   if (flagged === 'unlawful') return showUnlawful();
 
@@ -808,10 +850,12 @@ export function handlePracticeClick(event) {
   else if (act === 'open-start') goStep('describe');
   else if (act === 'dim') {
     const { dim, option } = target.dataset;
-    ps.dims = keepShownDims({ ...ps.dims, [dim]: ps.dims[dim] === option ? '' : option });
+    // 組別是二選一，再點一次不取消；其他維度再點一次就取消。
+    const same = ps.dims[dim] === option && dim !== 'domain';
+    ps.dims = keepShownDims({ ...ps.dims, [dim]: same ? '' : option });
     rerender({ focus: `[data-dim="${dim}"][data-option="${option}"]` });
   } else if (act === 'dims-clear') {
-    ps.dims = {};
+    ps.dims = ps.dims.domain ? { domain: ps.dims.domain } : {};
     rerender({ focus: '#pr-dimensions .example' });
   } else if (act === 'brief') makeBrief();
   else if (act === 'describe') goStep('describe');

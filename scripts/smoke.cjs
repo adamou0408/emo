@@ -100,7 +100,10 @@ const PORT = 5174;
 
       // 點選情境：每個維度點一下；選了跟誰談＋談什麼就能開始，描述選填
       await page.locator('#pr-situation').waitFor();
-      assert.equal(await page.locator('.dimension').count(), 5, '五個維度');
+      assert.equal(await page.locator('.dimension').count(), 6, '組別＋五個維度');
+      // 步驟導引：每個主要畫面標出現在在哪一步
+      assert.equal(await page.locator('#pr-steps [aria-current="step"]').textContent().then((t) => t.includes('搭情境')), true);
+      assert.equal(await page.locator('[data-dim="domain"][data-option="work"]').getAttribute('aria-pressed'), 'true', '沒選組別時是職場');
       assert.ok(await page.locator('#pr-brief').isDisabled(), '什麼都沒選、沒寫時不能送出');
       const pick = (dim, option) => page.locator(`[data-dim="${dim}"][data-option="${option}"]`).tap();
       assert.ok(await page.locator('[data-dim="relation"][data-option="other"]').isVisible(), '清單外的對象可以選「其他人」');
@@ -121,9 +124,28 @@ const PORT = 5174;
       assert.equal(await page.locator('[data-dim="work"][aria-pressed="true"]').count(), 0, '再點一次取消');
       // 全部重選：清掉所有點選，按鈕消失；再選回來
       await page.locator('#pr-dims-clear').tap();
-      assert.equal(await page.locator('.dimension [aria-pressed="true"]').count(), 0, '全部重選後沒有選項');
+      assert.equal(await page.locator('.dimension:not(.domain-switch) [aria-pressed="true"]').count(), 0, '全部重選後沒有選項');
       assert.equal(await page.locator('#pr-dims-clear').count(), 0, '沒有選項時不顯示重選');
       assert.ok(await page.locator('#pr-brief').isDisabled());
+      // 生活組（D-002）：選項換成家人、伴侶、孩子……，不問工作類型，沒有快速題
+      await pick('domain', 'life');
+      assert.equal(await page.locator('.dimension').count(), 5, '生活組不問工作類型');
+      assert.equal(await page.locator('[data-dim="relation"][data-option="boss"]').count(), 0);
+      await pick('relation', 'child');
+      assert.ok(await page.locator('[data-dim="topic"][data-option="teen"]').isVisible(), '可以練跟孩子談手機、功課');
+      assert.equal(await page.locator('[data-dim="topic"][data-option="confess"]').count(), 0, '跟孩子談沒有表白');
+      await pick('relation', 'partner');
+      await pick('topic', 'confess');
+      assert.equal(await page.locator('#pr-drill-entry').count(), 0, '生活組沒有主管快速題');
+      assert.ok(!(await page.locator('#pr-brief').isDisabled()));
+      assert.ok(await page.locator('#pr-ready-hint.next-hint').isVisible(), '可以開始時，告訴他下一步按哪裡');
+      await shot('2a-describe-life', true);
+      await noOverflow('生活組描述頁');
+      await pick('domain', 'life');
+      assert.equal(await page.locator('[data-dim="domain"][data-option="life"]').getAttribute('aria-pressed'), 'true', '組別再點一次不會取消');
+      await pick('domain', 'work');
+      assert.equal(await page.locator('[data-dim="relation"][aria-pressed="true"]').count(), 0, '換回職場拿掉生活的對象');
+      assert.ok(await page.locator('#pr-drill-entry').isVisible());
       await pick('relation', 'report');
       await pick('topic', 'delivery');
       await pick('work', 'sales');
@@ -148,6 +170,8 @@ const PORT = 5174;
       await shot('2b-brief-progress');
       await page.locator('#pr-brief-card').waitFor();
       assert.match(await page.locator('#pr-brief-title').textContent(), /進度延遲/);
+      assert.match(await page.locator('#pr-steps [aria-current="step"]').textContent(), /讀懂狀況/);
+      assert.match(await page.locator('#pr-next-hint').textContent(), /開始對練/, '狀況卡告訴他下一步');
       for (const id of ['person', 'state', 'blindSpot']) {
         assert.ok(await page.locator(`[data-brief="${id}"]`).isVisible(), `狀況卡缺少 ${id}`);
       }
@@ -164,6 +188,7 @@ const PORT = 5174;
       await page.locator('#pr-start').tap();
       assert.match(await page.locator('.stage').textContent(), /抱著筆電/);
       assert.equal(await page.locator('#pr-focus').count(), 0, '第一次練沒有刻意練的重點');
+      assert.match(await page.locator('#pr-chat-hint').textContent(), /結束對練，看回饋/, '對練一開始就說怎麼結束');
 
       // 第一句可以點選開場說法，放進輸入框再改；說了第一句之後就不再出現
       assert.equal(await page.locator('#pr-openers .opener').count(), 3, '三種開場說法');
@@ -245,6 +270,8 @@ const PORT = 5174;
       assert.equal(await page.locator('#pr-fb-rewrite .quote.before').count(), 1);
       assert.match(await page.locator('#pr-fb-rewrite .quote.before').textContent(), /你到底為什麼又晚了/);
       assert.match(await page.locator('#pr-fb-companion').textContent(), /你的小焰（生氣）/);
+      assert.match(await page.locator('#pr-steps [aria-current="step"]').textContent(), /看回饋/);
+      assert.match(await page.locator('#pr-next-steps').textContent(), /接下來可以/, '回饋頁說清楚練完了、接下來做什麼');
       await noOverflow('回饋頁');
       await shot('5-feedback', true);
 
@@ -306,7 +333,7 @@ const PORT = 5174;
       // 練另一件事：回到空白描述，點選也清空
       await page.locator('[data-act="new"]').tap();
       assert.equal(await page.inputValue('#pr-situation'), '');
-      assert.equal(await page.locator('.dimension [aria-pressed="true"]').count(), 0);
+      assert.equal(await page.locator('.dimension:not(.domain-switch) [aria-pressed="true"]').count(), 0);
 
       // 快速題：一句話、看解析、可以轉成完整對練
       await page.locator('#pr-drill-entry').tap();
