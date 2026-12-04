@@ -11,9 +11,10 @@ import {
 import { CRISIS_NOTICE, UNLAWFUL_NOTICE, screen } from './practice-safety.js';
 import { COMPANIONS, avatarSvg, companionLabel, getCompanion } from './companions.js';
 import { MAX_DRILL_ANSWER, drillSituation, getDrill, nextDrill } from './drills.js';
-import { DIMENSIONS, cleanDims, isScenarioReady } from './scenario.js';
+import { DIMENSIONS, cleanDims, isScenarioReady, keepShownDims, shownOptions } from './scenario.js';
 import { MAX_PATH_NOTE, MAX_PATH_PICKS, VALUES, cleanPathInput, getPath, isPathReady } from './self-path.js';
 import { BRAND } from './brand.js';
+import { illustration } from './illustrations.js';
 import { escapeHtml } from './html.js';
 import {
   addPathRecord,
@@ -51,6 +52,8 @@ const ps = {
   briefOpen: false, // 對練中「看狀況卡」有沒有展開
   focus: '', // 這次刻意練的那一點（上次回饋的「下次可以試」）；只送到回饋，不送到角色扮演
   pendingRetry: null,
+  turnAbort: null, // 等他回覆時的 AbortController，「收回這句」用
+  openerPicks: [], // 開場說法依點選順序組合（索引）
 };
 
 const turnsUsed = () => ps.messages.filter((m) => m.role === 'manager').length;
@@ -152,6 +155,7 @@ function renderIntro() {
     </form>`;
   }
   view.innerHTML = `
+    ${illustration('welcome')}
     <h1>${escapeHtml(BRAND.name)}</h1>
     <p class="sub">${escapeHtml(BRAND.tagline)}</p>
     ${noticeHtml()}
@@ -165,7 +169,7 @@ function dimensionHtml(d, busy) {
   return `<fieldset class="dimension" data-dimension="${d.id}">
     <legend>${escapeHtml(d.question)}</legend>
     <div class="examples">
-      ${d.options.map((o) => `<button type="button" class="example" data-act="dim" data-dim="${d.id}" data-option="${o.id}" aria-pressed="${ps.dims[d.id] === o.id}" ${busy ? 'disabled' : ''}>${escapeHtml(o.label)}</button>`).join('')}
+      ${shownOptions(d.id, ps.dims).map((o) => `<button type="button" class="example" data-act="dim" data-dim="${d.id}" data-option="${o.id}" aria-pressed="${ps.dims[d.id] === o.id}" ${busy ? 'disabled' : ''}>${escapeHtml(o.label)}</button>`).join('')}
     </div>
   </fieldset>`;
 }
@@ -179,6 +183,7 @@ function renderDescribe() {
   const busy = ps.busy === 'brief';
   const count = charCount(ps.situation);
   view.innerHTML = `
+    ${illustration('describe')}
     <h1>這次要談什麼？</h1>
     <p class="sub">點幾個選項搭出情境，想到細節再補充。AI 會先幫你讀懂狀況，再扮演對方陪你練。</p>
     ${noticeHtml()}
@@ -213,6 +218,7 @@ function briefHtml(brief) {
 function renderBrief() {
   const { brief } = ps.setup;
   view.innerHTML = `
+    ${illustration('brief')}
     <h1 id="pr-brief-title">${escapeHtml(brief.title)}</h1>
     <p class="sub">開口前，先看看這張狀況卡。</p>
     ${briefHtml(brief)}
@@ -243,9 +249,14 @@ function progressHtml(kind) {
 function openersHtml(disabled) {
   const openers = ps.setup.brief.openers ?? [];
   if (ps.messages.length || !openers.length) return '';
+  // 已經從輸入框刪掉的那句，就不再算是點選的。
+  const picks = ps.openerPicks.filter((i) => openers[i] && ps.draft.includes(openers[i]));
   return `<div class="openers" id="pr-openers">
-    <p class="hint">不知道怎麼開口？點一句放進框裡，再改成你的說法。</p>
-    ${openers.map((t, i) => `<button type="button" class="opener" data-act="opener" data-index="${i}" ${disabled ? 'disabled' : ''}>${escapeHtml(t)}</button>`).join('')}
+    <p class="hint">不知道怎麼開口？可以點好幾句，會照你點的順序接起來，再改成你的說法。</p>
+    ${openers.map((t, i) => {
+      const order = picks.indexOf(i);
+      return `<button type="button" class="opener" data-act="opener" data-index="${i}" aria-pressed="${order >= 0}" ${disabled ? 'disabled' : ''}>${escapeHtml(t)}${order >= 0 ? `<span class="order" aria-label="第 ${order + 1} 句">${order + 1}</span>` : ''}</button>`;
+    }).join('')}
   </div>`;
 }
 
@@ -282,7 +293,7 @@ function renderChat() {
   const full = used >= MAX_TURNS;
   const disabled = Boolean(ps.busy) || full;
   const busyLine = ps.busy === 'turn'
-    ? '<p class="typing" id="pr-typing">他正在想怎麼回<span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p>'
+    ? '<p class="typing" id="pr-typing">他正在想怎麼回<span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p><p class="unsend-row"><button type="button" class="link-btn" data-act="unsend" id="pr-unsend">打錯了？收回這句</button></p>'
     : ps.busy === 'feedback' ? `<p class="typing" id="pr-typing">${full ? `${MAX_TURNS} 句都說完了，` : ''}教練正在整理回饋</p>` : '';
   view.innerHTML = `
     <div class="chat-head">
@@ -291,6 +302,7 @@ function renderChat() {
     </div>
     ${ps.focus ? `<p class="focus-pin" id="pr-focus"><span>這次刻意練</span>${escapeHtml(ps.focus)}</p>` : ''}
     <details class="brief-peek" id="pr-brief-peek" ${ps.briefOpen ? 'open' : ''}><summary>看狀況卡</summary>${briefHtml(brief)}</details>
+    ${ps.messages.length ? '' : illustration('chat', { small: true, his: brief.companion })}
     <div class="chat" id="pr-chat" aria-live="polite">
       <p class="stage">${escapeHtml(brief.opening)}</p>
       ${ps.messages.map(bubble).join('')}
@@ -341,7 +353,7 @@ function riskHtml(fb, { withId = true } = {}) {
 }
 
 function feedbackHtml(fb, { carry = true, risk = true, focus = '' } = {}) {
-  return `
+  return `<div class="fb-grid">
     ${risk ? riskHtml(fb) : ''}
     ${focusHtml(fb, focus)}
     ${carry && fb.carry ? carryHtml(fb.carry) : ''}
@@ -363,7 +375,7 @@ function feedbackHtml(fb, { carry = true, risk = true, focus = '' } = {}) {
       ${fb.rewrite.why ? `<p class="hint">${escapeHtml(fb.rewrite.why)}</p>` : ''}
     </section>
     ${fb.companion && getCompanion(fb.companion.id) ? `<section class="fb" id="pr-fb-companion"><h2>你的小夥伴</h2>${companionChip(fb.companion.id, '你')}<p>${escapeHtml(fb.companion.note)}</p></section>` : ''}
-    <section class="fb" id="pr-fb-next"><h2>下次可以試</h2><p>${escapeHtml(fb.nextStep)}</p></section>`;
+    <section class="fb" id="pr-fb-next"><h2>下次可以試</h2><p>${escapeHtml(fb.nextStep)}</p></section></div>`;
 }
 
 function pickHtml(kind, items, selected, busy) {
@@ -382,12 +394,12 @@ function pathResultHtml(r, { withIds = true } = {}) {
     <section class="fb" ${id('pr-path-roads')}>
       <h2>你手上的四條路</h2>
       <p class="hint">沒有哪一條比較好，選哪條由你決定。</p>
-      ${r.paths.map((p) => `<div class="road" data-road="${p.id}">
+      <div class="road-grid">${r.paths.map((p) => `<div class="road" data-road="${p.id}">
         <h3>${escapeHtml(getPath(p.id)?.label ?? '')}</h3>
         <p><span>需要什麼</span>${escapeHtml(p.needs)}</p>
         <p><span>什麼時候適合</span>${escapeHtml(p.fits)}</p>
         ${withIds ? `<button type="button" class="btn ghost block" data-act="path-practice" data-id="${p.id}">去練這條路要談的話</button>` : ''}
-      </div>`).join('')}
+      </div>`).join('')}</div>
     </section>
     <section class="fb" ${id('pr-path-step')}><h2>這週的一小步</h2><p>${escapeHtml(r.smallStep)}</p></section>`;
 }
@@ -398,6 +410,7 @@ function renderPath() {
   if (p.result) {
     view.innerHTML = `
       <p class="stepper">找到自己的路</p>
+      ${illustration('path')}
       <h1>你的路，你來選</h1>
       <p class="sub">不再把力氣放在讓他改變，先把自己照顧好。</p>
       ${pathResultHtml(p.result)}
@@ -409,6 +422,7 @@ function renderPath() {
   const count = charCount(p.note);
   view.innerHTML = `
     <p class="stepper">找到自己的路</p>
+    ${illustration('path')}
     <h1>先照顧自己</h1>
     <p class="sub">有些人確實不會因為一場對話就改變。這不代表誰做錯了什麼，我們先看看你在意什麼、手上有哪些路。</p>
     ${noticeHtml()}
@@ -433,6 +447,7 @@ function renderDrill() {
   const r = ps.drill.result;
   view.innerHTML = `
     <p class="stepper">快速題</p>
+    ${illustration('drill', { small: true })}
     <h1>你會怎麼回？</h1>
     <p class="sub">${escapeHtml(d.context)}</p>
     <div class="msg report drill-line"><span class="msg-who">${escapeHtml(d.speaker)}</span><p id="pr-drill-line">${escapeHtml(d.line)}</p></div>
@@ -484,6 +499,7 @@ function contributionHtml() {
 
 function renderFeedback() {
   view.innerHTML = `
+    ${illustration('feedback')}
     <h1>這次的回饋</h1>
     <p class="sub">${escapeHtml(ps.setup.brief.title)}</p>
     ${feedbackHtml(ps.feedback, { focus: ps.focus })}
@@ -514,6 +530,7 @@ function renderRecords() {
     <details><summary>看整理的卡</summary>${pathResultHtml(r.result, { withIds: false })}</details>
   </article>`).join('');
   view.innerHTML = `
+    ${illustration('records')}
     <h1>過去的練習</h1>
     <p class="sub">${records.length ? `一共 ${records.length} 次練習，只存在這台裝置。` : '這裡還是空的。'}</p>
     ${items}
@@ -523,6 +540,7 @@ function renderRecords() {
 
 function renderCrisis() {
   view.innerHTML = `
+    ${illustration('care')}
     <div class="notice crisis" id="pr-crisis" role="alert">
       <strong>${escapeHtml(CRISIS_NOTICE.title)}</strong>
       <p>${escapeHtml(CRISIS_NOTICE.body)}</p>
@@ -548,6 +566,7 @@ export function renderPractice() {
   if (!ps.codeOk && !['intro', 'records', 'crisis'].includes(ps.step)) ps.step = 'intro';
   if (['brief', 'chat'].includes(ps.step) && !ps.setup) ps.step = 'describe';
   if (ps.step === 'drill' && !ps.drill) ps.step = 'describe';
+  view.dataset.step = ps.step; // 平板與電腦的版面寬度依畫面而定（styles.css）
   renderers[ps.step]();
 }
 
@@ -628,6 +647,7 @@ function start() {
   ps.briefOpen = false;
   ps.messages = [];
   ps.draft = '';
+  ps.openerPicks = [];
   ps.feedback = null;
   goStep('chat');
 }
@@ -648,9 +668,18 @@ async function say() {
   ps.draft = '';
   ps.busy = 'turn';
   ps.notice = null;
+  const controller = new AbortController();
+  ps.turnAbort = controller;
   rerender({ scroll: true });
-  const result = await api.turn(ps.code, ps.setup, messages);
+  const result = await api.turn(ps.code, ps.setup, messages, { signal: controller.signal });
+  ps.turnAbort = null;
   ps.busy = '';
+  // 他還沒回就收回：這句不算數，放回輸入框讓你改（跟「這句重練」不同，他根本還沒聽到）。
+  if (!result.ok && result.error === 'aborted') {
+    ps.messages = messages.slice(0, -1);
+    ps.draft = text;
+    return rerender({ focus: '#pr-say', scroll: true });
+  }
   if (result.ok && result.type === 'reply') {
     ps.messages = [...messages, { role: 'report', text: result.reply }];
     // 句數用完就自動開始分析，不用再按「結束對練」。
@@ -779,7 +808,7 @@ export function handlePracticeClick(event) {
   else if (act === 'open-start') goStep('describe');
   else if (act === 'dim') {
     const { dim, option } = target.dataset;
-    ps.dims = { ...ps.dims, [dim]: ps.dims[dim] === option ? '' : option };
+    ps.dims = keepShownDims({ ...ps.dims, [dim]: ps.dims[dim] === option ? '' : option });
     rerender({ focus: `[data-dim="${dim}"][data-option="${option}"]` });
   } else if (act === 'dims-clear') {
     ps.dims = {};
@@ -801,11 +830,21 @@ export function handlePracticeClick(event) {
     goStep('describe');
   } else if (act === 'finish') finish();
   else if (act === 'retract') retract();
+  else if (act === 'unsend') ps.turnAbort?.abort();
   else if (act === 'opener') {
-    const text = ps.setup?.brief.openers?.[Number(target.dataset.index)];
+    // 複選：再點一次就從輸入框拿掉；沒點過的接在後面。
+    const index = Number(target.dataset.index);
+    const text = ps.setup?.brief.openers?.[index];
     if (!text) return;
-    ps.draft = text;
-    rerender({ focus: '#pr-say' });
+    const picked = ps.openerPicks.includes(index) && ps.draft.includes(text);
+    if (picked) {
+      ps.draft = ps.draft.replace(text, '').trim();
+      ps.openerPicks = ps.openerPicks.filter((i) => i !== index);
+    } else {
+      ps.draft = ps.draft.trim() ? `${ps.draft.trimEnd()}${text}` : text;
+      ps.openerPicks = [...ps.openerPicks.filter((i) => i !== index), index];
+    }
+    rerender({ focus: `[data-act="opener"][data-index="${index}"]` });
   }
   else if (act === 'copy-carry') copyCarry(target);
   else if (act === 'drill' || act === 'drill-next') startDrill();

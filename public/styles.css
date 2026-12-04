@@ -385,3 +385,46 @@ textarea, .code-form input {
 .road .btn.block { margin-top: 8px; }
 .records-sub { margin: 24px 0 10px; }
 #pr-path-values { margin-top: 18px; }
+
+/* 插畫：角色是情緒小夥伴，背景、紙張、線條跟著主題色 */
+.ill { margin: 0 auto 8px; max-width: 300px; }
+.ill svg { display: block; width: 100%; height: auto; overflow: visible; }
+.ill.small { max-width: 220px; margin-bottom: 0; }
+.ill-bg { fill: var(--line); opacity: .7; }
+.ill-paper-stroke rect, .ill-paper-stroke circle, .ill-paper-stroke path, rect.ill-paper-stroke {
+  fill: var(--surface); stroke: var(--ink-soft); stroke-width: 2.5; stroke-linejoin: round;
+}
+.ill-ink { stroke: var(--ink-soft); stroke-width: 3; stroke-linecap: round; opacity: .55; }
+.ill-ink-fill { fill: var(--ink-soft); }
+.ill-ink-stroke { fill: none; stroke: var(--ink-soft); stroke-width: 3; stroke-linecap: round; }
+.ill-accent, .ill-accent-fill { fill: var(--accent); }
+.ill-check { fill: none; stroke: #5E9C6E; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.ill-road { fill: none; stroke: var(--line); stroke-width: 9; stroke-linecap: round; }
+.ill-heart { fill: #EE7B5B; }
+
+/* 平板與電腦：版面放寬；需要專心的畫面（對練、狀況卡、作答）維持好讀的寬度 */
+@media (min-width: 768px) {
+  html, body { font-size: 17px; }
+  .app { max-width: 760px; padding-top: 40px; }
+  .ill { max-width: 340px; }
+  .dimensions { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 32px; }
+  .road-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
+  .road-grid .road + .road { border-top: 0; }
+  .road-grid .road { border-top: 2px dashed var(--line); }
+  .road-grid .road:nth-child(-n+2) { border-top: 0; }
+  .btn:hover:not(:disabled), .example:hover:not(:disabled), .opener:hover:not(:disabled) { border-color: var(--accent); }
+}
+@media (min-width: 1100px) {
+  .app { max-width: 1040px; }
+  main[data-step="chat"], main[data-step="brief"], main[data-step="drill"], main[data-step="intro"], main[data-step="crisis"] {
+    max-width: 720px; margin: 0 auto;
+  }
+  main[data-step="describe"] .dimensions { grid-template-columns: 1fr 1fr 1fr; }
+  .fb-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; align-items: start; }
+  .fb-grid > .carry, .fb-grid > .risk, .fb-grid > .focus, .fb-grid > #pr-fb-rewrite { grid-column: 1 / -1; }
+  .record .fb-grid { display: block; }
+}
+.unsend-row { text-align: center; margin: 0; }
+.opener { position: relative; padding-right: 44px; }
+.opener[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.opener .order { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: .8rem; font-weight: 700; display: grid; place-items: center; }

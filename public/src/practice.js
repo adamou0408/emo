@@ -140,7 +140,7 @@ export function saveCode(storage, code) {
 
 const NETWORK_MESSAGE = '連不上伺服器，請確認網路後再試一次。';
 
-async function request(fetchImpl, path, { method = 'POST', code, body } = {}) {
+async function request(fetchImpl, path, { method = 'POST', code, body, signal } = {}) {
   let response;
   try {
     response = await fetchImpl(`/api/practice/${path}`, {
@@ -150,8 +150,10 @@ async function request(fetchImpl, path, { method = 'POST', code, body } = {}) {
         ...(code ? { 'x-access-code': code } : {}),
       },
       body: body ? JSON.stringify(body) : undefined,
+      ...(signal ? { signal } : {}),
     });
   } catch {
+    if (signal?.aborted) return { ok: false, error: 'aborted', message: '' };
     return { ok: false, error: 'network', message: NETWORK_MESSAGE };
   }
   let data = null;
@@ -173,7 +175,8 @@ export function createApi(fetchImpl = (...args) => fetch(...args)) {
     status: () => request(fetchImpl, 'status', { method: 'GET' }),
     verify: (code) => request(fetchImpl, 'verify', { code }),
     brief: (code, { situation, dims }) => request(fetchImpl, 'brief', { code, body: { situation, dims } }),
-    turn: (code, setup, messages) => request(fetchImpl, 'turn', { code, body: { setup, messages } }),
+    // signal：使用者在他回覆前按「收回這句」時取消請求。
+    turn: (code, setup, messages, { signal } = {}) => request(fetchImpl, 'turn', { code, body: { setup, messages }, signal }),
     feedback: (code, setup, messages, focus = '') => request(fetchImpl, 'feedback', { code, body: { setup, messages, focus } }),
     path: (code, { companions, values, note }) => request(fetchImpl, 'path', { code, body: { companions, values, note } }),
     drill: (code, drillId, answer) => request(fetchImpl, 'drill', { code, body: { drillId, answer } }),

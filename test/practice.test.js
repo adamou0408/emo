@@ -11,7 +11,8 @@ import {
 } from '../public/src/practice.js';
 import { MOCK_BRIEF, MOCK_FEEDBACK } from '../scripts/mock-claude.mjs';
 import {
-  DIMENSIONS, REQUIRED_DIMENSIONS, cleanDims, counterpartRole, dimsLines, getOption, isScenarioReady,
+  DIMENSIONS, REQUIRED_DIMENSIONS, cleanDims, counterpartRole, dimsLines, getDimension, getOption, isScenarioReady,
+  keepShownDims, shownOptions,
 } from '../public/src/scenario.js';
 import { COMPANIONS, avatarSvg, companionLabel, getCompanion } from '../public/src/companions.js';
 
@@ -52,7 +53,22 @@ test('情境是否足夠：選了跟誰談和談什麼，或寫了描述', () =>
   assert.equal(cleanDims([]), null);
   assert.equal(counterpartRole({ relation: 'client' }), '客戶');
   assert.equal(counterpartRole({}), '談話對象');
-  assert.deepEqual(dimsLines({ topic: 'career', relation: 'boss' }), ['- 你要跟誰談？我的主管', '- 要談什麼？薪資、升遷或去留']);
+  assert.deepEqual(dimsLines({ topic: 'career', relation: 'boss' }), ['- 你要跟誰談？我的主管', '- 要談什麼？我的薪資或升遷']);
+});
+
+test('選項依「跟誰談」換說法、拿掉立場對不上的選項（2026-12-04）', () => {
+  const labels = (dimId, dims) => shownOptions(dimId, dims).map((o) => o.label);
+  assert.ok(labels('goal', { relation: 'boss' }).includes('他同意我的提議'), '跟主管談不是「他接受一個決定」');
+  assert.ok(labels('goal', { relation: 'report' }).includes('他接受一個決定'));
+  assert.ok(!labels('topic', { relation: 'report' }).includes('我想提轉調或離開'), '跟部屬談時不會出現提轉調');
+  assert.ok(labels('topic', { relation: 'boss' }).includes('我想提轉調或離開'));
+  assert.ok(!shownOptions('topic', { relation: 'client' }).some((o) => o.id === 'career'), '跟客戶談不談薪資升遷');
+  assert.equal(shownOptions('topic', {}).length, getDimension('topic').options.length, '沒選跟誰談時全部出現');
+  assert.deepEqual(keepShownDims({ relation: 'report', topic: 'move', goal: 'accept' }), { relation: 'report', goal: 'accept' }, '換成部屬後拿掉提轉調');
+  for (const d of DIMENSIONS) for (const o of d.options) {
+    for (const r of Object.keys(o.labels ?? {})) assert.ok(getOption('relation', r), `${o.id} 的說法對應到認得的關係 ${r}`);
+    for (const r of o.only ?? []) assert.ok(getOption('relation', r), `${o.id} 的 only 對應到認得的關係 ${r}`);
+  }
 });
 
 test('字數以字元計算', () => {
