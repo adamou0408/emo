@@ -79,7 +79,8 @@ export const DIMENSIONS = [
   {
     id: 'companion',
     question: '對方現在比較像哪位情緒小夥伴？',
-    options: COMPANIONS.map((c) => ({ id: c.id, label: `${c.name}・${c.emotion}` })),
+    // 看不出他是什麼心情時選「我也看不出來」（2026-12-04 Adam），由 AI 依描述推想，並在狀況卡寫出幾種可能。
+    options: [...COMPANIONS.map((c) => ({ id: c.id, label: `${c.name}・${c.emotion}` })), { id: 'unknown', label: '我也看不出來' }],
   },
   {
     id: 'goal',
