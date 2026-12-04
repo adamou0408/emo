@@ -35,7 +35,14 @@
       "Bash(git add *)",
       "Bash(git commit *)",
       "Bash(git switch *)",
-      "Bash(git worktree *)"
+      "Bash(git worktree *)",
+      "Bash(npm test)",
+      "Bash(npm run smoke)",
+      "Bash(git fetch *)",
+      "Bash(curl -s \"https://api.cloudflare.com/client/v4/accounts/6e40aedcc7035de56fd9ed7a02b0ef77/pages/projects/emo-aixmoment/deployments*)",
+      "Bash(curl -s https://api.cloudflare.com/client/v4/accounts/6e40aedcc7035de56fd9ed7a02b0ef77/pages/projects/emo-aixmoment/deployments*)",
+      "Bash(curl -s https://emo-aixmoment.pages.dev/*)",
+      "Bash(curl -s https://emo.aixmoment.com/*)"
     ],
     "ask": [
       "Edit(/.flywheel/project.json)",
