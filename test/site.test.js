@@ -124,3 +124,8 @@ test('每個畫面都有插畫，插畫是裝飾、不帶文字資訊（2026-12-
   }
   assert.equal(illustration('nope'), '');
 });
+
+test('贊助連結（D-009）：空的就不顯示，有的話只能是 https', async () => {
+  const { BRAND } = await import('../public/src/brand.js');
+  assert.ok(BRAND.donateUrl === '' || /^https:\/\/[^\s"'<>]+$/.test(BRAND.donateUrl));
+});

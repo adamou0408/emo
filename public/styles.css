@@ -333,6 +333,8 @@ textarea, .code-form input {
 .contribute.compact { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .contribute.compact p { margin: 0; flex: 1 1 180px; }
 .contribute .unsend-row { animation: none; margin-top: 4px; }
+.donate { text-align: center; color: var(--ink-soft); font-size: .88rem; margin: 16px 0 0; }
+.donate a { color: var(--link); font-weight: 700; }
 .contribute-done { color: var(--ink-soft); text-align: center; margin: 12px 0; }
 .resonate { margin-top: 12px; }
 

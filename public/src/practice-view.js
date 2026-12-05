@@ -677,6 +677,12 @@ function contributionHtml() {
   return `<p class="contribute-done" id="pr-contribute-done">${escapeHtml(c.message)}</p>`;
 }
 
+// 贊助（D-009）：一行小字，隨意，不影響使用。
+function donateHtml() {
+  if (!/^https:\/\//.test(BRAND.donateUrl)) return '';
+  return `<p class="donate" id="pr-donate">覺得有幫助？可以<a href="${escapeHtml(BRAND.donateUrl)}" target="_blank" rel="noopener">請我們喝杯咖啡</a>。隨意就好，不影響使用。</p>`;
+}
+
 function renderFeedback() {
   view.innerHTML = `
     ${stepsHtml('feedback')}
@@ -695,7 +701,8 @@ function renderFeedback() {
     </section>
     ${ps.setup?.dims?.goal === 'selfcare' || ps.setup?.dims?.topic === 'move' ? PATH_ENTRY() : ''}
     ${contributionHtml()}
-    <p class="hint">這份回饋已經存在這台裝置的瀏覽器裡，之後可以在「過去的練習」找到。</p>`;
+    <p class="hint">這份回饋已經存在這台裝置的瀏覽器裡，之後可以在「過去的練習」找到。</p>
+    ${donateHtml()}`;
 }
 
 const dateFormat = new Intl.DateTimeFormat('zh-TW', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
