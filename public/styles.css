@@ -142,6 +142,12 @@ h2 { font-size: 1.1rem; margin: 0 0 8px; }
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap;
 }
+.privacy h2 { font-size: .95rem; margin: 0 0 6px; color: var(--ink); }
+.privacy ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.privacy b { color: var(--ink); }
+.privacy details { margin-top: 8px; }
+.privacy summary { color: var(--link); cursor: pointer; padding: 6px 0; }
+.privacy details p { margin: 6px 0 0; }
 .stepper { color: var(--link); font-weight: 700; font-size: .85rem; margin: 0; }
 .privacy {
   color: var(--ink-soft);
