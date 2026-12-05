@@ -683,6 +683,13 @@ function donateHtml() {
   return `<p class="donate" id="pr-donate">覺得有幫助？可以<a href="${escapeHtml(BRAND.donateUrl)}" target="_blank" rel="noopener">請我們喝杯咖啡</a>。隨意就好，不影響使用。</p>`;
 }
 
+// 商業合作（2026-12-05 Adam）：只在職場組的回饋頁，一行。
+function salesHtml() {
+  if (!BRAND.salesEmail || isLife(ps.setup?.dims)) return '';
+  const href = `mailto:${BRAND.salesEmail}?subject=${encodeURIComponent(`${BRAND.name} 商業合作`)}`;
+  return `<p class="donate" id="pr-sales">想在公司裡讓主管們一起練？<a href="${escapeHtml(href)}">聊聊商業合作</a></p>`;
+}
+
 function renderFeedback() {
   view.innerHTML = `
     ${stepsHtml('feedback')}
@@ -702,6 +709,7 @@ function renderFeedback() {
     ${ps.setup?.dims?.goal === 'selfcare' || ps.setup?.dims?.topic === 'move' ? PATH_ENTRY() : ''}
     ${contributionHtml()}
     <p class="hint">這份回饋已經存在這台裝置的瀏覽器裡，之後可以在「過去的練習」找到。</p>
+    ${salesHtml()}
     ${donateHtml()}`;
 }
 
