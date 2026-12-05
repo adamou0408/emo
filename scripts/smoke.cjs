@@ -42,6 +42,18 @@ const PORT = 5174;
         window.__spoken = [];
         const voice = { lang: 'zh-TW', localService: true, name: 'mock-tw' };
         window.SpeechSynthesisUtterance = function (text) { this.text = text; };
+        // 假的語音辨識：念出 window.__nextSpeech
+        window.__nextSpeech = '';
+        window.webkitSpeechRecognition = class {
+          start() {
+            setTimeout(() => {
+              this.onresult?.({ results: [[{ transcript: window.__nextSpeech }]] });
+              this.onend?.();
+            }, 150);
+          }
+          stop() {}
+        };
+        window.SpeechRecognition = window.webkitSpeechRecognition;
         Object.defineProperty(window, 'speechSynthesis', { value: {
           getVoices: () => [voice], speak: (u) => window.__spoken.push(u.text), cancel() {}, addEventListener() {},
         } });
@@ -226,6 +238,33 @@ const PORT = 5174;
       assert.equal(await page.inputValue('#pr-say'), MOCK_BRIEF.openers[0], '再點一次就拿掉');
       assert.equal(await page.locator('#pr-openers .opener').nth(0).locator('.order').textContent(), '1');
       assert.ok(!(await page.locator('#pr-send').isDisabled()), '點了說法就能送出');
+      await page.fill('#pr-say', '');
+
+      // 用說的（先讓我看）：說完放進輸入框不送出，可以重說
+      assert.equal(await page.locator('[data-act="mic-mode"][data-mode="review"]').getAttribute('aria-pressed'), 'true', '預設先讓我看');
+      await page.evaluate(() => { window.__nextSpeech = '我們來談談禁度'; });
+      await page.locator('#pr-mic').tap();
+      await page.locator('#pr-mic-redo').waitFor();
+      assert.equal(await page.inputValue('#pr-say'), '我們來談談禁度', '說的話放進輸入框');
+      assert.equal(await page.locator('.msg').count(), 0, '先讓我看：不會自動送出');
+      await page.evaluate(() => { window.__nextSpeech = '我們來談談進度'; });
+      await page.locator('#pr-mic-redo').tap();
+      await page.waitForFunction(() => document.querySelector('#pr-say').value === '我們來談談進度');
+      await shot('4f-mic-review');
+      await noOverflow('用說的');
+      await page.fill('#pr-say', '');
+      // 用說的（自動送出）：說完就送；聽錯了用「收回這句」
+      await page.locator('[data-act="mic-mode"][data-mode="auto"]').tap();
+      slow('turn');
+      await page.evaluate(() => { window.__nextSpeech = '我們來談談禁度'; });
+      await page.locator('#pr-mic').tap();
+      await page.locator('#pr-unsend').waitFor();
+      assert.equal(await page.locator('.msg.manager').count(), 1, '自動送出');
+      await page.locator('#pr-unsend').tap();
+      assert.equal(await page.inputValue('#pr-say'), '我們來談談禁度', '收回後放回輸入框可以改');
+      await page.waitForTimeout(1700);
+      assert.equal(await page.locator('.msg').count(), 0);
+      await page.locator('[data-act="mic-mode"][data-mode="review"]').tap();
       await page.fill('#pr-say', '');
 
       // 打錯字送出：他還沒回之前可以收回，這句不算，放回輸入框

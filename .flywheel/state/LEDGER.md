@@ -14,3 +14,4 @@
 | 2026-12-04 | UX 步驟導引＋職場／生活兩組（D-002） | lead | single | 高 | 雲端 | M | 0 | 1 | 0 | scenario domain/domainOf；coach domainText；safety 依組別判斷；stepsHtml/nextHint | |
 | 2026-12-04 | 小夥伴「我也看不出來」＋念出他的回覆（D-003） | lead | single | 高 | 雲端 | S | 0 | 1 | 1 | voice.js（本機語音、可測的 pickVoice）；smoke 假語音 | 中斷一次（工作程序重啟），從檔案接續 |
 | 2026-12-04 | 補充細節例子＋回饋檢查清單（D-004） | lead | single | 高 | 雲端 | M | 0 | 1 | 1 | checksFrom 用 groundQuote 把關；hints 路由只送點選 | 中斷一次，從檔案接續 |
+| 2026-12-04 | 用說的（兩種模式，D-005） | lead | single | 高 | 雲端 | S | 0 | 1 | 1 | voice.js listen/transcriptFrom；smoke 假 SpeechRecognition | 中斷一次，從檔案接續；Chromium 有無前綴的 SpeechRecognition，mock 要兩個都蓋 |

@@ -59,3 +59,61 @@ export function loadVoiceOn(storage) {
 export function saveVoiceOn(storage, on) {
   storage.setItem(VOICE_KEY, JSON.stringify(Boolean(on)));
 }
+
+// ---------- 用說的（2026-12-04 Adam：每句都要叫出鍵盤再按麥克風太麻煩）----------
+// 網頁上的麥克風按鈕，用瀏覽器內建的語音辨識（SpeechRecognition）。聲音由手機或瀏覽器轉成文字，
+// 可能經過 Apple 或 Google；本站伺服器收不到聲音，只收到轉好的文字（跟打字一樣）。隱私說明有寫。
+// 兩種模式（Adam 2026-12-04：辨識常有錯，要能先看過、刪掉重說）：
+//   review：說完放進輸入框，自己看過再按送出，可以「重說」（預設）
+//   auto：說完停頓一下就自動送出，聽錯了可以用「收回這句」
+
+export const MIC_KEY = 'emo.mic.v1';
+export const MIC_MODES = ['review', 'auto'];
+
+const Recognition = () => globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition ?? null;
+
+export function micAvailable() {
+  return Boolean(Recognition());
+}
+
+export function loadMicMode(storage) {
+  try {
+    const mode = JSON.parse(storage.getItem(MIC_KEY) ?? '"review"');
+    return MIC_MODES.includes(mode) ? mode : 'review';
+  } catch {
+    return 'review';
+  }
+}
+
+export function saveMicMode(storage, mode) {
+  storage.setItem(MIC_KEY, JSON.stringify(MIC_MODES.includes(mode) ? mode : 'review'));
+}
+
+// 把辨識結果接成一段文字（含還在辨識中的部分）。
+export function transcriptFrom(results) {
+  return Array.from(results ?? [], (r) => r?.[0]?.transcript ?? '').join('').trim();
+}
+
+// 開始聽：onText(目前聽到的文字)、onEnd(最後的文字, 錯誤代碼或 '')。回傳停止的函式。
+export function listen({ onText, onEnd, lang = 'zh-TW' }) {
+  const R = Recognition();
+  if (!R) {
+    onEnd('', 'unsupported');
+    return () => {};
+  }
+  stopSpeaking(); // 他的回覆還在念時先停，免得被收進去
+  const rec = new R();
+  rec.lang = lang;
+  rec.interimResults = true;
+  rec.continuous = false; // 停頓一下就結束
+  let text = '';
+  let error = '';
+  rec.onresult = (event) => {
+    text = transcriptFrom(event.results);
+    onText?.(text);
+  };
+  rec.onerror = (event) => { error = event?.error || 'error'; };
+  rec.onend = () => onEnd?.(text, text ? '' : error || 'no-speech');
+  rec.start();
+  return () => rec.stop();
+}
