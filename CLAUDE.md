@@ -86,6 +86,8 @@ AI 扮演對方陪練 → 教練回饋。受眾是職場與生活的成長情境
 | 找到自己的路（在意的事、四條路） | `public/src/self-path.js` | 畫面、提示、驗證、紀錄 |
 | 確認是真人（Turnstile 網站金鑰、通行證） | `public/src/human.js` | API 呼叫、後端驗證 |
 | 走到哪一步、停留分級 | `public/src/journey.js` | 畫面計數、後端驗證（`COUNT_KINDS`） |
+| 常見情境頁（14 題、sitemap） | `scripts/situations-data.mjs`（改完跑 `npm run situations`，產生檔要 commit） | `/situations/*`、`sitemap.xml` |
+| 小抄圖片 | `public/src/carry-image.js` | 回饋頁、過去紀錄的「存成圖片」 |
 | 離線快取清單 | `public/sw.js` 的 `SHELL` | 測試檢查涵蓋 `public/src/` 每個檔案 |
 
 改選項時保留舊 id（它們存在練習紀錄與資料庫裡）。
