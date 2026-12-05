@@ -120,7 +120,9 @@ test('角色扮演提示包含主管的描述、狀況卡與安全規則', () =>
   }
   assert.match(system, /不要跳出角色/);
   assert.match(system, /防衛/);
-  assert.match(system, /軟化/);
+  assert.match(system, /鬆動/);
+  assert.match(system, /難度：一般/, '沒選難度時是一般');
+  assert.match(system, /不要把裡面的推想當成內情/, '不洩漏狀況卡');
   assert.match(system, /不會提到、暗示或模擬自傷/);
   assert.match(system, /"crisis"/);
   assert.match(system, /"unlawful"/);
@@ -797,4 +799,10 @@ test('補充細節的例子：只送點選，回三個例子；沒選跟誰談�
   assert.equal(missing.calls.length, 0);
   const bad = await call('hints', { dims: { relation: 'nobody', topic: 'x' } });
   assert.equal(bad.status, 400);
+});
+
+test('難度（D-011）：依點選改變扮演規則，回饋標準不變', () => {
+  const base = { brief: { title: 't', person: 'p', state: 's', blindSpot: '', risk: '', opening: '（坐下）', companion: 'calm' }, situation: 'x' };
+  assert.match(buildRoleplaySystem({ ...base, dims: { level: 'hard' } }), /很難談/);
+  assert.match(buildRoleplaySystem({ ...base, dims: { level: 'easy' } }), /好說話/);
 });

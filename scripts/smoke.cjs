@@ -121,7 +121,7 @@ const PORT = 5174;
 
       // 點選情境：每個維度點一下；選了跟誰談＋談什麼就能開始，描述選填
       await page.locator('#pr-situation').waitFor();
-      assert.equal(await page.locator('.dimension').count(), 6, '組別＋五個維度');
+      assert.equal(await page.locator('.dimension').count(), 7, '組別＋六個維度（含難度）');
       // 步驟導引：每個主要畫面標出現在在哪一步
       assert.equal(await page.locator('#pr-steps [aria-current="step"]').textContent().then((t) => t.includes('搭情境')), true);
       assert.equal(await page.locator('[data-dim="domain"][data-option="work"]').getAttribute('aria-pressed'), 'true', '沒選組別時是職場');
@@ -129,6 +129,7 @@ const PORT = 5174;
       const pick = (dim, option) => page.locator(`[data-dim="${dim}"][data-option="${option}"]`).tap();
       assert.ok(await page.locator('[data-dim="relation"][data-option="other"]').isVisible(), '清單外的對象可以選「其他人」');
       assert.ok(await page.locator('[data-dim="topic"][data-option="move"]').isVisible(), '可以練習提轉調或離開');
+      assert.ok(await page.locator('[data-dim="level"][data-option="hard"]').isVisible(), '可以選難度（D-011）');
       assert.ok(await page.locator('[data-dim="goal"][data-option="selfcare"]').isVisible(), '可以選「不再期待他改變」');
       assert.ok(await page.locator('[data-dim="companion"][data-option="unknown"]').isVisible(), '看不出他的心情時可以選「我也看不出來」');
       // 選項依「跟誰談」換說法：跟主管談時是「他同意我的提議」；換成部屬，提轉調消失
@@ -151,7 +152,7 @@ const PORT = 5174;
       assert.ok(await page.locator('#pr-brief').isDisabled());
       // 生活組（D-002）：選項換成家人、伴侶、孩子……，不問工作類型，沒有快速題
       await pick('domain', 'life');
-      assert.equal(await page.locator('.dimension').count(), 5, '生活組不問工作類型');
+      assert.equal(await page.locator('.dimension').count(), 6, '生活組不問工作類型');
       assert.equal(await page.locator('[data-dim="relation"][data-option="boss"]').count(), 0);
       await pick('relation', 'child');
       assert.ok(await page.locator('[data-dim="topic"][data-option="teen"]').isVisible(), '可以練跟孩子談手機、功課');
