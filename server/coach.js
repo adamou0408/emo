@@ -209,7 +209,23 @@ const SAFETY_SIGNALS_LIFE = `- 如果使用者透露自己或別人有自傷、�
 - 其他情況 signal 填 "none"。`;
 
 // 職場或生活（D-002）：同一套流程，教練的身分、口語、要提醒的風險不同。
+// 依「談什麼」補的注意事項（放進每種提示的情境注意裡）。
+const TOPIC_TEXT = {
+  appearance: `
+## 外表或打扮的對話要注意
+- 練的是使用者怎麼回應別人對自己外表、身材、打扮的評論，不給外表、穿搭或美妝建議，也不評價使用者的外表。
+- 不站在評論的那一方，也不說「他也是為你好」來淡化感受；描述他這樣說的可能原因時，跟「這樣說造成的影響」分開寫。
+- 扮演時，他可能覺得只是開玩笑或關心，被說「不舒服」時會解釋、打哈哈或覺得委屈；不要一被提醒就道歉。
+- 職場上帶有性意味、或反覆評論身材的話，可能涉及職場性騷擾：狀況卡與回饋提醒可以記錄時間與內容、向公司申訴管道或人資反映，不要求使用者自己私下忍住或私下解決。`,
+};
+
 export function domainText(dims = {}) {
+  const base = domainBase(dims);
+  const topic = TOPIC_TEXT[dims?.topic] ?? '';
+  return topic ? { ...base, extra: `${base.extra}${topic}` } : base;
+}
+
+function domainBase(dims = {}) {
   if (!isLife(dims)) {
     return {
       coach: '職場溝通教練',

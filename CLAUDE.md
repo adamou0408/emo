@@ -182,6 +182,8 @@ AI 扮演對方陪練 → 教練回饋。受眾是職場與生活的成長情境
   與上一步的 `dwell`（`<步驟>_lt1|1to3|3to10|gt10`），關網頁時記 `dwell_exit`；對練說到第 3 句記 `step` `chat3`。走 `POST count`（不需邀請碼）。
   不追蹤是誰、不用 cookie。看漏斗：`SELECT kind, key, SUM(n) n FROM counts WHERE kind IN ('step','dwell','dwell_exit') GROUP BY kind, key ORDER BY kind, n DESC`。
   iOS 直接滑掉 App 時 `pagehide` 不一定觸發，`dwell_exit` 會偏少，以 `step` 的人數落差為主。
+- 外表或打扮（2026-12-05 Adam，D-017）：「談什麼」有「他評論我的外表或打扮」（跟部屬、孩子談時不出現）。不做美妝或穿搭建議，練的是怎麼回應評論；
+  `coach.js` 的 `TOPIC_TEXT` 依談什麼補提示，職場帶性意味或反覆評論身材時提醒記錄與申訴管道。
 - 防盜用（2026-12-05 Adam）：`coach.js` 的 `blockedOrigin`：別的網站的網頁（Origin 不同或 `sec-fetch-site: cross-site`）呼叫 API 回 403；
   `emo-aixmoment.pages.dev` 正式網址不給呼叫 API（它不經過 aixmoment.com 的流量規則），預覽分支與本機不受影響。
   擋程式大量呼叫靠 Cloudflare 速率限制與 Turnstile（Adam 建金鑰中，在詔雲待辦）。

@@ -138,6 +138,7 @@ const PORT = 5174;
       assert.ok(await page.locator('[data-dim="relation"][data-option="other"]').isVisible(), '清單外的對象可以選「其他人」');
       assert.ok(await page.locator('[data-dim="topic"][data-option="move"]').isVisible(), '可以練習提轉調或離開');
       assert.ok(await page.locator('[data-dim="level"][data-option="hard"]').isVisible(), '可以選難度（D-011）');
+      assert.ok(await page.locator('[data-dim="topic"][data-option="appearance"]').isVisible(), '可以練被評論外表或打扮（D-017）');
       assert.ok(await page.locator('[data-dim="goal"][data-option="selfcare"]').isVisible(), '可以選「不再期待他改變」');
       assert.ok(await page.locator('[data-dim="companion"][data-option="unknown"]').isVisible(), '看不出他的心情時可以選「我也看不出來」');
       // 選項依「跟誰談」換說法：跟主管談時是「他同意我的提議」；換成部屬，提轉調消失

@@ -817,3 +817,18 @@ test('防盜用：別的網站不能呼叫，pages.dev 正式網址不給呼叫�
   assert.notEqual(await code(req('https://claude-x.emo-aixmoment.pages.dev/api/practice/verify', { origin: 'https://claude-x.emo-aixmoment.pages.dev', 'x-access-code': ENV.ACCESS_CODE })), 403, '預覽分支');
   assert.notEqual(await code(req('http://localhost/api/practice/verify', { origin: 'http://localhost:4173', 'x-access-code': ENV.ACCESS_CODE })), 403, '本機（不同埠）');
 });
+
+test('外表或打扮（2026-12-05 Adam）：職場與生活都有，跟部屬或孩子談時沒有；提示不給美妝建議、職場提醒申訴管道', async () => {
+  const { shownOptions } = await import('../public/src/scenario.js');
+  const { domainText } = await import('../server/coach.js');
+  for (const relation of ['boss', 'peer', 'parent', 'partner', 'friend']) {
+    assert.ok(shownOptions('topic', { relation }).some((o) => o.id === 'appearance'), relation);
+  }
+  for (const relation of ['report', 'child']) {
+    assert.ok(!shownOptions('topic', { relation }).some((o) => o.id === 'appearance'), relation);
+  }
+  const text = domainText({ relation: 'peer', topic: 'appearance' }).extra;
+  assert.match(text, /不給外表、穿搭或美妝建議/);
+  assert.match(text, /申訴管道/);
+  assert.equal(domainText({ relation: 'peer', topic: 'delivery' }).extra.includes('外表或打扮'), false);
+});
