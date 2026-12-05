@@ -264,6 +264,17 @@ const PORT = 5174;
       assert.equal(await page.inputValue('#pr-say'), '我們來談談禁度', '收回後放回輸入框可以改');
       await page.waitForTimeout(1700);
       assert.equal(await page.locator('.msg').count(), 0);
+      // 切到別的 App（頁面隱藏）時關掉麥克風
+      await page.evaluate(() => { window.webkitSpeechRecognition.prototype.start = function () {}; });
+      await page.locator('#pr-mic').tap();
+      assert.equal(await page.locator('#pr-mic').getAttribute('aria-pressed'), 'true');
+      await page.evaluate(() => {
+        Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+        delete document.visibilityState;
+      });
+      assert.equal(await page.locator('#pr-mic').getAttribute('aria-pressed'), 'false', '頁面隱藏時停止收音');
+      await page.evaluate(() => { delete window.webkitSpeechRecognition.prototype.start; });
       await page.locator('[data-act="mic-mode"][data-mode="review"]').tap();
       await page.fill('#pr-say', '');
 
