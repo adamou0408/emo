@@ -243,7 +243,7 @@ const PLACEHOLDER = {
 
 // 「找到自己的路」的入口：描述頁最下面，以及選了「守住界線」或「提轉調或離開」的回饋頁。
 const PATH_ENTRY = (busy = false) => `<button type="button" class="drill-entry path-entry" data-act="path" id="pr-path-entry" ${busy ? 'disabled' : ''}>
-      <strong>對方好像不會改變？</strong><span>先整理自己在意什麼、手上有哪些路，約 3 分鐘</span>
+      <strong>談過很多次，他都沒變？</strong><span>先不練對話，整理你在意什麼、手上有哪些路（約 3 分鐘）</span>
     </button>`;
 
 function renderDescribe() {
@@ -264,11 +264,14 @@ function renderDescribe() {
     <button type="button" class="btn primary block" data-act="brief" id="pr-brief" ${busy || !isScenarioReady(ps.dims, ps.situation) ? 'disabled' : ''}>${busy ? '正在讀懂狀況…' : '讀懂狀況'}</button>
     ${busy ? progressHtml('brief') : isScenarioReady(ps.dims, ps.situation)
     ? nextHint('按上面的「讀懂狀況」，AI 會先整理一張狀況卡給你看。', 'pr-ready-hint')
-    : '<p class="hint" id="pr-ready-hint">選了「跟誰談」和「談什麼」，或寫一段描述，就能開始。</p>'}
-    ${isLife(ps.dims) ? '' : `<button type="button" class="drill-entry" data-act="drill" id="pr-drill-entry" ${busy ? 'disabled' : ''}>
-      <strong>沒有特定要談的事？</strong><span>來一題 1 分鐘的快速題</span>
-    </button>
-    ${PATH_ENTRY(busy)}`}
+    : '<p class="hint" id="pr-ready-hint">先在上面點「跟誰談」和「談什麼」（或寫幾句細節），這個按鈕就能按。</p>'}
+    ${isLife(ps.dims) ? '' : `<section class="alt-entries" aria-labelledby="pr-alt-title">
+      <h2 class="alt-title" id="pr-alt-title">或者，換個方式練</h2>
+      <button type="button" class="drill-entry" data-act="drill" id="pr-drill-entry" ${busy ? 'disabled' : ''}>
+        <strong>1 分鐘快速題</strong><span>看部屬說的一句話，你回一句，AI 告訴你他心裡可能在想什麼</span>
+      </button>
+      ${PATH_ENTRY(busy)}
+    </section>`}
     ${recordsLink()}
     ${GUIDE_LINK}`;
 }
