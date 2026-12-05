@@ -95,6 +95,14 @@ const PORT = 5174;
       assert.match(await page.locator('#pr-not-ready').textContent(), /等待設定/);
       assert.match(await page.locator('#pr-privacy').textContent(), /不儲存、也不記錄/);
       await shot('1-not-ready');
+      // 隱私先列三個重點，細節收起來（2026-12-05 Adam）
+      assert.equal(await page.locator('#pr-privacy li').count(), 3);
+      assert.ok(!(await page.locator('#pr-privacy details p').first().isVisible()), '細節預設收起');
+      await page.locator('#pr-privacy summary').tap();
+      assert.ok(await page.locator('#pr-privacy details p').first().isVisible());
+      await page.locator('#pr-privacy').scrollIntoViewIfNeeded();
+      await shot('1b-privacy');
+      await page.locator('#pr-privacy summary').tap();
 
       // 沒設 ACCESS_CODE：開放使用，不用輸入邀請碼（Adam 2026-12-03）
       env.ANTHROPIC_API_KEY = 'mock-key';
