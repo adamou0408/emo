@@ -20,6 +20,7 @@ import { MAX_DRILL_ANSWER, drillSituation, getDrill, nextDrill } from './drills.
 import { DIMENSIONS, cleanDims, domainOf, isDimensionShown, isLife, isScenarioReady, keepShownDims, shownOptions } from './scenario.js';
 import { MAX_PATH_NOTE, MAX_PATH_PICKS, VALUES, cleanPathInput, getPath, isPathReady } from './self-path.js';
 import { BRAND } from './brand.js';
+import { createJourney } from './journey.js';
 import { illustration } from './illustrations.js';
 import { escapeHtml } from './html.js';
 import {
@@ -35,6 +36,7 @@ import {
 } from './practice.js';
 
 const api = createApi();
+const journey = createJourney((kind, key) => { api.journey(kind, key); });
 let storage = null;
 let view = null;
 
@@ -96,6 +98,7 @@ export function initPractice(viewEl, store) {
   };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') release(); });
   window.addEventListener('pagehide', release);
+  window.addEventListener('pagehide', () => journey.exit());
   const fromUrl = scenarioFromUrl(window.location.search);
   if (fromUrl.situation || Object.keys(fromUrl.dims).length) {
     ps.situation = fromUrl.situation;
@@ -151,7 +154,7 @@ const PRIVACY = `<section class="privacy" id="pr-privacy" aria-labelledby="pr-pr
   <ul>
     <li><b>你寫的話不留下</b>：只即時送給 AI 回應，伺服器不儲存、也不記錄任何對話。</li>
     <li><b>紀錄只在你的手機</b>：狀況卡和回饋存在這台裝置的瀏覽器，不上傳；逐字稿不保存。</li>
-    <li><b>只算次數</b>：網站只統計次數（例如哪位小夥伴最常出現），不含你寫的字。</li>
+    <li><b>只算次數</b>：網站只統計次數（例如哪位小夥伴最常出現、每一步有多少人到、大約停留多久），不含你寫的字，也不追蹤是誰。</li>
   </ul>
   <details><summary>詳細說明</summary>
     <p>只有你主動按「匿名分享」並看過、送出後，才會存下 AI 去掉人名和公司後的改寫版本。</p>
@@ -396,6 +399,7 @@ function renderChat() {
   const busyLine = ps.busy === 'turn'
     ? '<p class="typing" id="pr-typing">他正在想怎麼回<span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p><p class="unsend-row"><button type="button" class="link-btn" data-act="unsend" id="pr-unsend">想改這句？可以先收回</button></p>'
     : ps.busy === 'feedback' ? `<p class="typing" id="pr-typing">${full ? `${MAX_TURNS} 句都說完了，` : ''}教練正在整理回饋</p>` : '';
+  if (used >= 3) journey.mark('chat3'); // 說到第 3 句（D-015 計數，每次造訪只算一次）
   // 什麼時候可以結束：還沒說話時說怎麼開始；說了幾句後提醒可以看回饋。
   const guide = ps.busy || full ? '' : used === 0
     ? nextHint(`先說第一句，他會回你。一來一往說幾句，談得差不多就按最下面的「結束對練，看回饋」；說滿 ${MAX_TURNS} 句會自動看回饋。`, 'pr-chat-hint')
@@ -780,6 +784,7 @@ export function renderPractice() {
   if (!ps.codeOk && !['intro', 'records', 'crisis'].includes(ps.step)) ps.step = 'intro';
   if (['brief', 'chat'].includes(ps.step) && !ps.setup) ps.step = 'describe';
   if (ps.step === 'drill' && !ps.drill) ps.step = 'describe';
+  journey.enter(ps.step);
   view.dataset.step = ps.step; // 平板與電腦的版面寬度依畫面而定（styles.css）
   view.dataset.domain = domainOf(ps.dims); // 生活組換珊瑚色（styles.css，D-007）
   renderers[ps.step]();

@@ -971,6 +971,9 @@ function apiErrorResponse(error) {
   throw error;
 }
 
+// 不需要邀請碼就能記的次數：圖鑑「說中我了」、走到哪一步與停多久（journey.js）。
+export const PUBLIC_COUNT_KINDS = ['resonate', 'step', 'dwell', 'dwell_exit'];
+
 // action：status（GET）、verify、brief、turn、feedback、drill、path、contribute、count（POST）。
 // 防盜用（2026-12-05 Adam）：
 // 一、別的網站的網頁不能直接呼叫（瀏覽器會帶 Origin；跟本站不同就拒絕）。程式可以偽造標頭，這只擋網頁盜連；
@@ -1004,10 +1007,10 @@ export async function handlePractice(request, env = {}, action, { makeClient = c
     const blocked = blockedOrigin(request);
     if (blocked) return json(403, errorBody('forbidden', blocked));
 
-    // 圖鑑頁「說中我了」：公開、不需要邀請碼，只記次數。
+    // 圖鑑頁「說中我了」與走到哪一步、停多久（D-015）：公開、不需要邀請碼，只記次數。
     if (action === 'count') {
       const body = await readBody(request);
-      if (body?.kind !== 'resonate' || !isValidCount(body.kind, body.key)) {
+      if (!PUBLIC_COUNT_KINDS.includes(body?.kind) || !isValidCount(body.kind, body.key)) {
         return json(400, errorBody('bad_request', MESSAGES.badRequest));
       }
       return json(200, { ok: true, stored: await recordCount(env, body.kind, body.key) });
