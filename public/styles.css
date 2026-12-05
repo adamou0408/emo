@@ -135,12 +135,17 @@ textarea, .code-form input {
 .chat-title { font-weight: 700; margin: 0; }
 .chat-count { color: var(--ink-soft); font-size: .85rem; margin: 0; }
 .chat { display: flex; flex-direction: column; gap: 10px; margin: 12px 0; }
-.stage, .typing { color: var(--ink-soft); font-style: italic; text-align: center; margin: 4px 0; font-size: .9rem; }
+.typing { color: var(--ink-soft); text-align: center; margin: 4px 0; font-size: .9rem; }
 .msg { max-width: 86%; padding: 8px 12px; border-radius: 16px; background: var(--surface); border: 2px solid var(--line); }
 .msg p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .msg-who { display: block; font-size: .75rem; color: var(--ink-soft); font-weight: 700; }
 .msg.manager { align-self: flex-end; border-color: var(--accent); border-bottom-right-radius: 4px; }
-.msg.report { align-self: flex-start; border-bottom-left-radius: 4px; }
+.msg.report { align-self: flex-start; border-bottom-left-radius: 4px; background: color-mix(in srgb, var(--ink-soft) 12%, var(--surface)); border-color: transparent; }
+/* 他說的話（D-006）：頭像＋「他」、括號裡的動作用小字、可以再聽一次 */
+.msg-who { display: flex; align-items: center; gap: 6px; }
+.msg-avatar { width: 22px; height: 22px; flex: none; }
+.msg-act { display: block; font-size: .8rem; color: var(--ink-soft); margin: 2px 0; }
+.replay { margin-top: 4px; min-height: 32px; padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: .8rem; }
 .msg.retracted { opacity: .55; border-style: dashed; }
 .msg.retracted p { text-decoration: line-through; text-decoration-color: var(--ink-soft); }
 .msg-tag { margin-left: 6px; font-weight: 400; }
@@ -411,8 +416,9 @@ textarea, .code-form input {
 .steps-nav li.done::before, .steps-nav li.now::before { background: var(--accent); }
 .steps-nav li.now { color: var(--ink); font-weight: 700; }
 .steps-nav li.now .n { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.next-hint { margin: 12px 0 8px; padding: 10px 12px; border-radius: 12px; background: var(--surface); border-left: 4px solid var(--accent); font-size: .92rem; }
-.next-hint span { display: block; font-size: .78rem; font-weight: 700; color: var(--ink-soft); margin-bottom: 2px; }
+.next-hint { margin: 12px 0 8px; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px dashed var(--line); font-size: .92rem; }
+.next-hint span { display: block; font-size: .78rem; font-weight: 700; color: var(--ink); margin-bottom: 2px; }
+.next-hint span::before { content: '💡 '; }
 .next-steps { margin-top: 18px; padding: 14px; border-radius: var(--radius); background: var(--surface); border: 2px solid var(--accent); }
 .next-steps h2 { margin: 0 0 6px; font-size: 1.05rem; }
 .next-steps ol { margin: 0 0 12px; padding-left: 1.3em; }
@@ -443,12 +449,23 @@ textarea, .code-form input {
   .fb-grid > .carry, .fb-grid > .checks, .fb-grid > .risk, .fb-grid > .focus, .fb-grid > #pr-fb-rewrite { grid-column: 1 / -1; }
   .record .fb-grid { display: block; }
 }
-.unsend-row { text-align: center; margin: 0; }
-.opener { position: relative; padding-right: 44px; }
+.unsend-row { text-align: center; margin: 0; animation: fade-in .3s ease 1s both; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .unsend-row { animation: none; } }
+.opener { position: relative; padding-right: 44px; padding-left: 36px; border-style: dashed; background: transparent; }
+.opener::before { content: '＋'; position: absolute; left: 12px; top: 10px; color: var(--accent); font-weight: 700; }
 .opener[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
 .opener .order { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: .8rem; font-weight: 700; display: grid; place-items: center; }
 .voice-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 4px; }
 .voice-row .hint { margin: 0; }
+/* 念出開關（D-006）：中性色的開關，不像連結或警告 */
+.switch { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 6px 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: .88rem; }
+.switch-knob { position: relative; width: 36px; height: 20px; border-radius: 999px; background: var(--line); transition: background .2s; }
+.switch-knob::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); transition: transform .2s; }
+.switch[aria-checked="true"] .switch-knob { background: var(--accent); }
+.switch[aria-checked="true"] .switch-knob::after { transform: translateX(16px); }
+.voice-ask p { margin: 0 0 8px; font-size: .92rem; }
+.voice-ask b { display: block; }
 #pr-voice[aria-pressed="true"] { color: var(--ink); }
 .hints-row { margin: 4px 0 0; }
 .hints { margin: 4px 0 8px; }

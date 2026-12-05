@@ -1,4 +1,5 @@
 // 把他的回覆念出來（2026-12-04 Adam：想用聲音練習，例如開車時）。
+// 2026-12-05 D-006：只在你用說的那句之後念；打字送出的不念。每句他說的話都可以「再聽一次」。
 // 只用手機或電腦「本機」的語音（speechSynthesis 且 voice.localService 為 true），文字不會送到第三方；
 // 找不到本機的中文語音就不提供這個開關。你說的話仍用鍵盤上的麥克風（聽寫），這裡不錄音。
 // 之後若要做免手動模式：全程只靠聲音、不用看畫面，回饋等停好車再看（Adam 2026-12-04 決定）。
@@ -54,6 +55,22 @@ export function loadVoiceOn(storage) {
   } catch {
     return false;
   }
+}
+
+// 有沒有問過「要不要念出他的回覆」（2026-12-05 D-006：第一次用說的時問一次，之後記住）。
+export function voiceAsked(storage) {
+  try {
+    return storage.getItem(VOICE_KEY) !== null;
+  } catch {
+    return true;
+  }
+}
+
+// 把「（他抱著筆電坐下）主管，是要談報表的事嗎？」拆成動作與說的話，畫面上動作用小字。
+export function splitStage(text) {
+  const raw = String(text ?? '');
+  const acts = [...raw.matchAll(/[（(]([^）)]*)[）)]/g)].map((m) => m[1].trim()).filter(Boolean);
+  return { act: acts.join('，'), words: speakableText(raw) };
 }
 
 export function saveVoiceOn(storage, on) {
