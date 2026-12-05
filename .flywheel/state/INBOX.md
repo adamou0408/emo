@@ -54,3 +54,4 @@
 - 2026-12-05 Adam： ok 列為待辦（EM5 測試金鑰已加進詔雲待辦）；另外使用者若是女生談論美妝呢？ 適合放入嗎？
 - 2026-12-05 Adam： 加外表或打扮這個選項（D-017）
 - 2026-12-05 Adam： EM4 完成：Turnstile 網站金鑰已給、密鑰放 Production 的 TURNSTILE_SECRET_KEY。請接上驗證並部署；小工具主機只有 emo.aixmoment.com，預覽網址要跳過驗證。EM5 也好了，預覽 status 回 ready: true。
+- 2026-12-05 Adam： EM2：贊助頁是 https://portaly.cc/aixmoment（公司共用），金流審核中，通過前 donateUrl 先留空。
