@@ -756,6 +756,7 @@ export function renderPractice() {
   if (['brief', 'chat'].includes(ps.step) && !ps.setup) ps.step = 'describe';
   if (ps.step === 'drill' && !ps.drill) ps.step = 'describe';
   view.dataset.step = ps.step; // 平板與電腦的版面寬度依畫面而定（styles.css）
+  view.dataset.domain = domainOf(ps.dims); // 生活組換珊瑚色（styles.css，D-007）
   renderers[ps.step]();
 }
 

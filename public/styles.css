@@ -1,11 +1,31 @@
 :root {
+  /* 色系（2026-12-05 D-007，方案 A）：保留暖橘品牌，主按鈕用較深的 --accent-strong 讓白字夠清楚；
+     「已選」用淡底加深色框，跟「要按的」分開；危機畫面專用青色；正向用藍（色弱也分得出藍橘）。
+     小夥伴的顏色只用在頭像，不整頁變色。對比都算過：文字 ≥ 4.5。 */
   --bg: #FBF6EE;
   --surface: #FFFFFF;
   --ink: #3B2F2A;
-  --ink-soft: #7A6A62;
-  --line: #EADFD2;
+  --ink-soft: #6E5E56;
+  --line: #D6C6B5;
+  --line-strong: #9C8775;
   --accent: #D9734E;
+  --accent-strong: #B4533A;
   --accent-ink: #FFFFFF;
+  --link: #A84F36;
+  --selected-bg: #F6E3D8;
+  --selected-ink: #8E3F2B;
+  --bubble-me: #F3E9DF;
+  --bubble-him: #F3ECE4;
+  --disabled-bg: #EFE7DD;
+  --disabled-ink: #6E5E56;
+  --positive: #3A6A9E;
+  --positive-ink: #FFFFFF;
+  --crisis: #2F6F73;
+  --crisis-ink: #FFFFFF;
+  --crisis-bg: #E4F0EF;
+  --life-accent: #C0684A;
+  --life-accent-strong: #A84B45;
+  --life-accent-ink: #FFFFFF;
   --radius: 20px;
 }
 
@@ -15,9 +35,26 @@
   --surface: #2B2420;
   --ink: #F3E9DF;
   --ink-soft: #B5A498;
-  --line: #43382F;
+  --line: #5E4F45;
+  --line-strong: #8A7869;
   --accent: #E08663;
+  --accent-strong: #E08663;
   --accent-ink: #24150E;
+  --link: #F0A07E;
+  --selected-bg: #3A2A22;
+  --selected-ink: #F0A07E;
+  --bubble-me: #3A302A;
+  --bubble-him: #352C26;
+  --disabled-bg: #2B2420;
+  --disabled-ink: #B5A498;
+  --positive: #9CC0E8;
+  --positive-ink: #1F1A17;
+  --crisis: #6FB7B3;
+  --crisis-ink: #1F1A17;
+  --crisis-bg: #1E3332;
+  --life-accent: #F0A07E;
+  --life-accent-strong: #F2A48F;
+  --life-accent-ink: #24150E;
   color-scheme: dark;
   }
 }
@@ -26,10 +63,33 @@
   --surface: #2B2420;
   --ink: #F3E9DF;
   --ink-soft: #B5A498;
-  --line: #43382F;
+  --line: #5E4F45;
+  --line-strong: #8A7869;
   --accent: #E08663;
+  --accent-strong: #E08663;
   --accent-ink: #24150E;
+  --link: #F0A07E;
+  --selected-bg: #3A2A22;
+  --selected-ink: #F0A07E;
+  --bubble-me: #3A302A;
+  --bubble-him: #352C26;
+  --disabled-bg: #2B2420;
+  --disabled-ink: #B5A498;
+  --positive: #9CC0E8;
+  --positive-ink: #1F1A17;
+  --crisis: #6FB7B3;
+  --crisis-ink: #1F1A17;
+  --crisis-bg: #1E3332;
+  --life-accent: #F0A07E;
+  --life-accent-strong: #F2A48F;
+  --life-accent-ink: #24150E;
   color-scheme: dark;
+}
+/* 生活組：同一個品牌，換成珊瑚色 */
+main[data-domain="life"] {
+  --accent: var(--life-accent);
+  --accent-strong: var(--life-accent-strong);
+  --accent-ink: var(--life-accent-ink);
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -71,9 +131,9 @@ h2 { font-size: 1.1rem; margin: 0 0 8px; }
   border: 2px solid transparent;
   font-weight: 700;
 }
-.btn.primary { background: var(--accent); color: var(--accent-ink); }
-.btn.primary:disabled { background: var(--line); color: var(--ink-soft); cursor: default; }
-.btn.ghost { background: none; border-color: var(--line); }
+.btn.primary { background: var(--accent-strong); color: var(--accent-ink); }
+.btn.primary:disabled { background: var(--disabled-bg); color: var(--disabled-ink); border-color: var(--line-strong); cursor: default; }
+.btn.ghost { background: none; border-color: var(--line-strong); }
 .btn.block { display: block; width: 100%; margin-top: 20px; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
@@ -82,7 +142,7 @@ h2 { font-size: 1.1rem; margin: 0 0 8px; }
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap;
 }
-.stepper { color: var(--accent); font-weight: 700; font-size: .85rem; margin: 0; }
+.stepper { color: var(--link); font-weight: 700; font-size: .85rem; margin: 0; }
 .privacy {
   color: var(--ink-soft);
   font-size: .85rem;
@@ -98,10 +158,10 @@ h2 { font-size: 1.1rem; margin: 0 0 8px; }
   text-align: left;
   padding: 12px 14px;
   background: var(--surface);
-  border: 2px solid var(--line);
+  border: 2px solid var(--line-strong);
   border-radius: 16px;
 }
-.choice[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 4px 0 0 var(--accent); }
+.choice[aria-pressed="true"] { border-color: var(--selected-ink); background: var(--selected-bg); box-shadow: inset 4px 0 0 var(--selected-ink); }
 .choice-title { font-weight: 700; }
 .choice-sub { color: var(--ink-soft); font-size: .9rem; }
 .field { display: block; margin-top: 16px; }
@@ -110,7 +170,7 @@ textarea, .code-form input {
   display: block;
   width: 100%;
   padding: 10px 12px;
-  border: 2px solid var(--line);
+  border: 2px solid var(--line-strong);
   border-radius: 12px;
   background: var(--surface);
   resize: vertical;
@@ -129,7 +189,8 @@ textarea, .code-form input {
 .notice p { margin: 4px 0 0; }
 .notice.unlawful { border-left-color: #C9932E; }
 .notice.setup { border-left-color: #6E9BC4; }
-.notice.crisis { border-left-color: #5E9E7E; margin-top: 24px; }
+.notice.crisis { border-color: var(--crisis); border-left-color: var(--crisis); background: var(--crisis-bg); margin-top: 24px; }
+.notice.crisis .btn.primary { background: var(--crisis); color: var(--crisis-ink); }
 .notice .call { text-align: center; line-height: 44px; text-decoration: none; }
 .chat-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .chat-title { font-weight: 700; margin: 0; }
@@ -139,8 +200,8 @@ textarea, .code-form input {
 .msg { max-width: 86%; padding: 8px 12px; border-radius: 16px; background: var(--surface); border: 2px solid var(--line); }
 .msg p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .msg-who { display: block; font-size: .75rem; color: var(--ink-soft); font-weight: 700; }
-.msg.manager { align-self: flex-end; border-color: var(--accent); border-bottom-right-radius: 4px; }
-.msg.report { align-self: flex-start; border-bottom-left-radius: 4px; background: color-mix(in srgb, var(--ink-soft) 12%, var(--surface)); border-color: transparent; }
+.msg.manager { align-self: flex-end; background: var(--bubble-me); border-color: transparent; border-bottom-right-radius: 4px; }
+.msg.report { align-self: flex-start; border-bottom-left-radius: 4px; background: var(--bubble-him); border-color: var(--line); }
 /* 他說的話（D-006）：頭像＋「他」、括號裡的動作用小字、可以再聽一次 */
 .msg-who { display: flex; align-items: center; gap: 6px; }
 .msg-avatar { width: 22px; height: 22px; flex: none; }
@@ -189,7 +250,7 @@ textarea, .code-form input {
 .record time { color: var(--ink-soft); font-size: .85rem; }
 .record-title { font-weight: 700; margin: 2px 0 6px; }
 .record details { margin: 8px 0 12px; }
-.record summary { cursor: pointer; font-weight: 700; color: var(--accent); min-height: 32px; }
+.record summary { cursor: pointer; font-weight: 700; color: var(--link); min-height: 32px; }
 .record .fb { border: 0; padding: 8px 0 0; margin-top: 4px; }
 
 /* 帶進真實對話的小抄 */
@@ -215,7 +276,7 @@ textarea, .code-form input {
   min-height: 40px;
   padding: 6px 14px;
   border-radius: 999px;
-  border: 2px solid var(--line);
+  border: 2px solid var(--line-strong);
   background: var(--surface);
   font-size: .9rem;
 }
@@ -237,10 +298,10 @@ textarea, .code-form input {
 /* 情緒小夥伴 */
 .avatar { display: block; width: 64px; height: 64px; flex: none; }
 .avatar.small { width: 36px; height: 36px; }
-.back { display: inline-block; min-height: 44px; line-height: 44px; color: var(--accent); font-weight: 700; text-decoration: none; }
+.back { display: inline-block; min-height: 44px; line-height: 44px; color: var(--link); font-weight: 700; text-decoration: none; }
 .made-by { margin-top: 32px; text-align: center; font-size: .8rem; }
 .made-by a { display: inline-block; min-height: 44px; line-height: 44px; color: var(--ink-soft); text-decoration: none; }
-.guide-link { display: block; text-align: center; margin-top: 16px; min-height: 44px; line-height: 44px; color: var(--accent); font-weight: 700; text-decoration: none; }
+.guide-link { display: block; text-align: center; margin-top: 16px; min-height: 44px; line-height: 44px; color: var(--link); font-weight: 700; text-decoration: none; }
 .companion {
   background: var(--surface);
   border: 2px solid var(--line);
@@ -275,7 +336,7 @@ textarea, .code-form input {
 .dimensions { display: flex; flex-direction: column; gap: 14px; margin-top: 8px; }
 .dimension { border: 0; margin: 0; padding: 0; min-width: 0; }
 .dimension legend { font-weight: 700; margin-bottom: 6px; padding: 0; }
-.example[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.example[aria-pressed="true"] { border-color: var(--selected-ink); background: var(--selected-bg); color: var(--selected-ink); font-weight: 700; }
 
 /* 再練一次：這次刻意練的那一點 */
 .focus-pin {
@@ -315,7 +376,7 @@ textarea, .code-form input {
   padding: 0 4px;
   border: 0;
   background: none;
-  color: var(--accent);
+  color: var(--link);
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -344,8 +405,8 @@ textarea, .code-form input {
 .fb-two > div { padding: 2px 0 2px 12px; }
 .fb-two p, .fb li, .fb > p { line-height: 1.7; }
 .fb-points > div + div { margin-top: 14px; padding-top: 14px; border-top: 2px dashed var(--line); }
-.fb-points .good h2::before { content: "✓ "; color: #5E9C6E; }
-.fb-points .adjust h2::before { content: "→ "; color: var(--accent); }
+.fb-points .good h2::before { content: "✓ "; color: var(--positive); }
+.fb-points .adjust h2::before { content: "→ "; color: var(--ink-soft); }
 .fb ul { padding-left: 1.1em; }
 
 /* 等 AI 的進度：進度條慢慢往前＋一道流動的光，說明文字依序換 */
@@ -415,7 +476,7 @@ textarea, .code-form input {
 .steps-nav li.done .n { border-color: var(--accent); color: var(--ink); }
 .steps-nav li.done::before, .steps-nav li.now::before { background: var(--accent); }
 .steps-nav li.now { color: var(--ink); font-weight: 700; }
-.steps-nav li.now .n { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.steps-nav li.now .n { background: var(--accent-strong); border-color: var(--accent-strong); color: var(--accent-ink); }
 .next-hint { margin: 12px 0 8px; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px dashed var(--line); font-size: .92rem; }
 .next-hint span { display: block; font-size: .78rem; font-weight: 700; color: var(--ink); margin-bottom: 2px; }
 .next-hint span::before { content: '💡 '; }
@@ -453,9 +514,9 @@ textarea, .code-form input {
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .unsend-row { animation: none; } }
 .opener { position: relative; padding-right: 44px; padding-left: 36px; border-style: dashed; background: transparent; }
-.opener::before { content: '＋'; position: absolute; left: 12px; top: 10px; color: var(--accent); font-weight: 700; }
-.opener[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
-.opener .order { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: .8rem; font-weight: 700; display: grid; place-items: center; }
+.opener::before { content: '＋'; position: absolute; left: 12px; top: 10px; color: var(--link); font-weight: 700; }
+.opener[aria-pressed="true"] { border-color: var(--selected-ink); border-style: solid; background: var(--selected-bg); }
+.opener .order { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border-radius: 50%; background: var(--selected-ink); color: var(--surface); font-size: .8rem; font-weight: 700; display: grid; place-items: center; }
 .voice-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 4px; }
 .voice-row .hint { margin: 0; }
 /* 念出開關（D-006）：中性色的開關，不像連結或警告 */
@@ -474,7 +535,7 @@ textarea, .code-form input {
 .check-list li { display: flex; gap: 10px; padding: 8px 0; border-top: 1px dashed var(--line); }
 .check-list li:first-child { border-top: 0; }
 .check-list .mark { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-weight: 700; font-size: .8rem; }
-.check-list li.done .mark { background: #5E9C6E; border-color: #5E9C6E; color: #fff; }
+.check-list li.done .mark { background: var(--positive); border-color: var(--positive); color: var(--positive-ink); }
 .check-list strong { font-weight: 600; }
 .check-list p { margin: 2px 0 0; }
 .check-list .quote-line { color: var(--ink-soft); font-size: .9rem; overflow-wrap: anywhere; }
@@ -483,9 +544,9 @@ textarea, .code-form input {
 .mic { margin-top: 10px; }
 .mic-row { display: flex; gap: 8px; }
 .mic-btn { flex: 1; border: 2px solid var(--accent); background: var(--surface); color: var(--ink); font-weight: 700; }
-.mic-btn.listening { background: var(--accent); color: var(--accent-ink); animation: mic-pulse 1.2s ease-in-out infinite; }
+.mic-btn.listening { background: var(--accent-strong); color: var(--accent-ink); animation: mic-pulse 1.2s ease-in-out infinite; }
 @keyframes mic-pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 25%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .mic-btn.listening { animation: none; } }
 .mic-mode { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; font-size: .85rem; color: var(--ink-soft); flex-wrap: wrap; }
 .mic-mode .seg { min-height: 36px; padding: 4px 12px; border-radius: 999px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); font-size: .85rem; }
-.mic-mode .seg[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.mic-mode .seg[aria-pressed="true"] { border-color: var(--selected-ink); background: var(--selected-bg); color: var(--selected-ink); }
