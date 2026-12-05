@@ -84,6 +84,7 @@ AI 扮演對方陪練 → 教練回饋。受眾是職場與生活的成長情境
 | 插畫 | `public/src/illustrations.js` | 每個畫面 |
 | 念出回覆、用說的 | `public/src/voice.js` | 對練畫面 |
 | 找到自己的路（在意的事、四條路） | `public/src/self-path.js` | 畫面、提示、驗證、紀錄 |
+| 確認是真人（Turnstile 網站金鑰、通行證） | `public/src/human.js` | API 呼叫、後端驗證 |
 | 走到哪一步、停留分級 | `public/src/journey.js` | 畫面計數、後端驗證（`COUNT_KINDS`） |
 | 離線快取清單 | `public/sw.js` 的 `SHELL` | 測試檢查涵蓋 `public/src/` 每個檔案 |
 
@@ -186,7 +187,9 @@ AI 扮演對方陪練 → 教練回饋。受眾是職場與生活的成長情境
   `coach.js` 的 `TOPIC_TEXT` 依談什麼補提示，職場帶性意味或反覆評論身材時提醒記錄與申訴管道。
 - 防盜用（2026-12-05 Adam）：`coach.js` 的 `blockedOrigin`：別的網站的網頁（Origin 不同或 `sec-fetch-site: cross-site`）呼叫 API 回 403；
   `emo-aixmoment.pages.dev` 正式網址不給呼叫 API（它不經過 aixmoment.com 的流量規則），預覽分支與本機不受影響。
-  擋程式大量呼叫靠 Cloudflare 速率限制與 Turnstile（Adam 建金鑰中，在詔雲待辦）。
+  擋程式大量呼叫靠 Cloudflare 速率限制（EM3，Adam 設）與 Turnstile（2026-12-05 上線）：`public/src/human.js` 只在 `emo.aixmoment.com` 載入小工具
+  （interaction-only，需要時才出現），token 經 `POST human` 換一張 1 小時的 HMAC 通行證，之後要用 AI 的路由都帶 `x-human-pass`；
+  被拒（`human_required`）時 `createApi` 重驗一次。後端只在正式網址且有 `TURNSTILE_SECRET_KEY`（Production Secret）時檢查；預覽、本機、沒密鑰都不驗證。
 - 對方扮演與難度（2026-12-05 Adam 選，D-011，依 16 位模擬使用者）：`scenario.js` 的 `level` 維度（好說話／一般／很難談，沒選＝一般），
   `coach.js` 的 `levelText` 放進扮演提示；扮演規則要求慢慢鬆動、保留個性、不把狀況卡的推想當內情說出、依年紀世代與中文程度說話、不稱讚使用者。
   職場風險提醒：小店改提勞動法規或勞工局，跟主管或客戶談自己的薪資付款時改提準備依據與替代方案。

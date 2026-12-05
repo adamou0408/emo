@@ -27,3 +27,4 @@
 | 2026-12-05 | 走到哪一步與停留分級計數（D-015） | lead | single | 高 | 雲端 | S | 0 | 1 | 1 | journey.js＋漏斗查詢語法寫進 CLAUDE.md | iOS 直接滑掉 App 時 pagehide 不一定觸發，dwell_exit 會偏少 |
 | 2026-12-05 | 預覽分支不計數（D-016） | lead | single | 高 | 雲端 | XS | 0 | 1 | 1 | isPreviewHost＋測試 | — |
 | 2026-12-05 | 外表或打扮選項（D-017） | lead | single | 高 | 雲端 | XS | 0 | 1 | 1 | TOPIC_TEXT 可放其他談什麼的注意事項 | — |
+| 2026-12-05 | Turnstile 確認是真人（D-014 第二步） | lead | single | 高 | 雲端 | S | 0 | 1 | 1 | human.js＋HMAC 通行證＋測試 | 正式網址才能實測 Turnstile |
