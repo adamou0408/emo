@@ -42,22 +42,30 @@ export function createHuman({ exchange, win = globalThis.window, storage = globa
     await loadScript();
     const got = new Promise((resolve) => { waiting = resolve; });
     if (widget === null) {
+      // 需要點一下時，小工具上方加一句說明（before/after-interactive-callback 切換）。
+      const wrap = win.document.createElement('div');
+      wrap.id = 'human-check';
+      wrap.className = 'human-check';
+      wrap.hidden = true;
+      const label = win.document.createElement('p');
+      label.textContent = '請點一下，確認你是真人';
       const box = win.document.createElement('div');
-      box.id = 'human-check';
-      box.className = 'human-check';
-      win.document.body.append(box);
+      wrap.append(label, box);
+      win.document.body.append(wrap);
       widget = win.turnstile.render(box, {
         sitekey: TURNSTILE_SITE_KEY,
         appearance: 'interaction-only', // 需要點一下時才出現
         language: 'zh-tw',
-        callback: (t) => settle(t),
-        'error-callback': () => settle(''),
-        'expired-callback': () => {},
+        callback: (t) => { wrap.hidden = true; settle(t); },
+        // 出錯時 Turnstile 會自己重試，這裡不放棄；等不到就由下面的時間上限收尾。
+        'error-callback': () => true,
+        'before-interactive-callback': () => { wrap.hidden = false; },
+        'after-interactive-callback': () => { wrap.hidden = true; },
       });
     } else {
       win.turnstile.reset(widget);
     }
-    const timer = new Promise((resolve) => win.setTimeout(() => resolve(''), 60_000));
+    const timer = new Promise((resolve) => win.setTimeout(() => resolve(''), 120_000));
     const t = await Promise.race([got, timer]);
     if (waiting) settle('');
     return t;

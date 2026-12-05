@@ -567,5 +567,9 @@ textarea, .code-form input {
 .mic-mode .seg[aria-pressed="true"] { border-color: var(--selected-ink); background: var(--selected-bg); color: var(--selected-ink); }
 
 /* 確認是真人（Turnstile）：需要點一下時才出現在畫面下方 */
-.human-check { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 50; }
-.human-check:empty { display: none; }
+.human-check {
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 50;
+  background: var(--surface); border: 2px solid var(--accent); border-radius: 16px; padding: 10px 12px 6px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .18); text-align: center;
+}
+.human-check p { margin: 0 0 6px; font-weight: 700; color: var(--ink); }
