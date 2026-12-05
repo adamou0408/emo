@@ -45,3 +45,4 @@
 - 2026-12-05 Adam 決定（D-011）：對方扮演更真實（慢慢鬆動、保留個性、依年紀說話）、加難度三段、補職場與生活缺的選項。
 - 2026-12-05 Adam 決定（D-012）：回饋先不引用論文；找到合適的專業合作夥伴當顧問後，再由顧問審訂依據清單。
 - 2026-12-05 Adam 決定（D-013）：商業模式交給 biz 主線負責，交接在 docs/handoff/business-model.md。
+- 2026-12-05 Adam 決定（D-014）：API 拒絕外站呼叫、pages.dev 正式網址不給練習；Adam 待辦：在 Cloudflare 建 Turnstile 網站金鑰（emo.aixmoment.com），給工作階段 site key、把 secret 設成 Pages 的加密環境變數。

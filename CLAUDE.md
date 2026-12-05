@@ -170,12 +170,15 @@ AI 扮演對方陪練 → 教練回饋。受眾是職場與生活的成長情境
 - 分支若是在舊版上做的，先跟使用者確認方向再移植，不要直接合併；要讓分支內容等於 `main` 又不強制 push，可用 `git merge -s ours` 再快轉。
 - aixmoment.com 網域在 Cloudflare 有「瀏覽器快取 TTL 4 小時」，會把 `/src/*.js` 的 Cache-Control 改成 max-age=14400
   （`emo-aixmoment.pages.dev` 不受影響）。所以 `sw.js` 用 `fetch(request, { cache: 'no-cache' })` 每次回伺服器確認版本。
-  上線後使用者說沒看到新版時，先請他重新整理一次（新的 service worker 接手後就正常）；急的話用 pages.dev 網址。
+  上線後使用者說沒看到新版時，先請他重新整理一次（新的 service worker 接手後就正常）。pages.dev 正式網址看得到畫面，但不能練習（見下一條）。
   根本解法是在 Cloudflare 的 aixmoment.com → 快取 → 設定，把「瀏覽器快取 TTL」改成「遵循現有標頭」（會影響整個網域，要使用者決定）。
 - 用說的（2026-12-04 Adam 決定，D-005，取代原本「只用鍵盤聽寫」）：對練輸入框下有「按一下，用說的」（`voice.js` 的 `listen`，瀏覽器的
   SpeechRecognition，`_headers` 改成 `microphone=(self)`）。聲音由手機或瀏覽器轉成文字（可能經過 Apple 或 Google），隱私說明有寫；
   本站只收到文字。兩種模式可切換（`emo.mic.v1`）：「先讓我看」（預設，說完放進輸入框，可「重說」回到說之前的字）與「自動送出」
   （聽錯用「收回這句」）。瀏覽器不支援就不顯示按鈕，鍵盤聽寫仍可用。smoke 用假的 SpeechRecognition（要同時蓋掉有前綴和沒前綴的）。
+- 防盜用（2026-12-05 Adam）：`coach.js` 的 `blockedOrigin`：別的網站的網頁（Origin 不同或 `sec-fetch-site: cross-site`）呼叫 API 回 403；
+  `emo-aixmoment.pages.dev` 正式網址不給呼叫 API（它不經過 aixmoment.com 的流量規則），預覽分支與本機不受影響。
+  擋程式大量呼叫靠 Cloudflare 速率限制與 Turnstile（Adam 建金鑰中，在詔雲待辦）。
 - 對方扮演與難度（2026-12-05 Adam 選，D-011，依 16 位模擬使用者）：`scenario.js` 的 `level` 維度（好說話／一般／很難談，沒選＝一般），
   `coach.js` 的 `levelText` 放進扮演提示；扮演規則要求慢慢鬆動、保留個性、不把狀況卡的推想當內情說出、依年紀世代與中文程度說話、不稱讚使用者。
   職場風險提醒：小店改提勞動法規或勞工局，跟主管或客戶談自己的薪資付款時改提準備依據與替代方案。
