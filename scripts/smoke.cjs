@@ -402,6 +402,33 @@ const PORT = 5174;
       await noOverflow('小抄');
       await page.locator('#pr-fb-carry [data-act="copy-carry"]').tap();
       await page.waitForFunction(() => /已複製|已選取/.test(document.querySelector('#pr-fb-carry [data-act="copy-carry"]').textContent));
+      // 小抄存成圖片：能分享檔案就交給 navigator.share；不行就下載 PNG。都在瀏覽器裡畫，不呼叫 API。
+      assert.match(await page.locator('#pr-fb-carry .carry-note').textContent(), /分享前看一眼/);
+      const apiBefore = env.DB ? [...env.DB.counts.keys()].length : 0;
+      await page.evaluate(() => {
+        window.__shared = [];
+        navigator.canShare = (data) => Boolean(data?.files?.length);
+        navigator.share = async (data) => { window.__shared.push(data.files.map((f) => [f.name, f.type, f.size])); };
+      });
+      await page.locator('#pr-fb-carry [data-act="save-carry"]').tap();
+      await page.waitForFunction(() => window.__shared.length === 1);
+      const [[sharedName, sharedType, sharedSize]] = await page.evaluate(() => window.__shared[0]);
+      assert.equal(sharedName, 'emo-carry.png');
+      assert.equal(sharedType, 'image/png');
+      assert.ok(sharedSize > 1000, '分享的圖片不應是空的');
+      assert.equal(await page.locator('#pr-fb-carry [data-act="save-carry"]').textContent(), '已分享');
+      await page.evaluate(() => { navigator.canShare = undefined; navigator.share = undefined; });
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        page.locator('#pr-fb-carry [data-act="save-carry"]').tap(),
+      ]);
+      assert.equal(download.suggestedFilename(), 'emo-carry.png');
+      const pngPath = join(OUT, `${scheme}-5c-carry-image.png`);
+      await download.saveAs(pngPath);
+      const png = require('node:fs').readFileSync(pngPath);
+      assert.equal(png.subarray(1, 4).toString(), 'PNG');
+      assert.equal(png.readUInt32BE(16), 1080, '圖片寬 1080px');
+      assert.equal(env.DB ? [...env.DB.counts.keys()].length : 0, apiBefore, '存成圖片不送任何計數');
 
       assert.match(await page.locator('#pr-sales a').getAttribute('href'), /^mailto:sales@aixmoment\.com\?subject=/, '職場組回饋頁有商業合作');
       // 匿名貢獻給題庫：先看改寫版，確認後才存

@@ -270,6 +270,8 @@ textarea, .code-form input {
 }
 .carry .carry-lines span { display: block; color: var(--ink-soft); font-size: .85rem; font-weight: 700; }
 .carry .btn.block { margin-top: 12px; }
+.carry .btn.block + .btn.block { margin-top: 8px; }
+.carry .carry-note { margin: 6px 0 0; text-align: center; }
 .record .carry { margin-top: 8px; }
 
 @media (prefers-reduced-motion: reduce) {

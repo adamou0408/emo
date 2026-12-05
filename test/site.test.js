@@ -66,6 +66,7 @@ test('畫面文案沒有連續天數或懲罰式用語', () => {
     'public/src/drills.js',
     'public/src/scenario.js',
     'public/src/brand.js',
+    'public/src/carry-image.js',
     'public/src/html.js',
     'server/store.js',
     'public/src/practice-view.js',
