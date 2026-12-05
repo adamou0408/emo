@@ -659,23 +659,22 @@ function contributionHtml() {
   if (!ps.status?.contribute || !ps.setup || isLife(ps.setup.dims)) return '';
   const c = ps.contribution;
   const busy = ps.busy === 'contribute';
+  // 2026-12-05 Adam：簡化成一個按鈕；送出前仍看一眼改寫版（AI 偶爾會漏掉名字，11-28 規則）。
   if (!c) {
-    return `<section class="fb contribute" id="pr-contribute">
-      <h2>匿名貢獻給題庫</h2>
-      <p>願意的話，把這次的情境匿名分享出來，變成別人也能練的題目。AI 會先去掉人名、公司等細節，你確認後才會送出。</p>
-      <button type="button" class="btn ghost block" data-act="contribute-preview" id="pr-contribute-preview" ${busy ? 'disabled' : ''}>${busy ? '正在改寫…' : '看看改寫後的樣子'}</button>
+    return `<section class="fb contribute compact" id="pr-contribute">
+      <p>願意把這次的情境匿名分享成題目嗎？</p>
+      <button type="button" class="btn ghost" data-act="contribute-preview" id="pr-contribute-preview" ${busy ? 'disabled' : ''}>${busy ? '正在去掉人名…' : '匿名分享'}</button>
     </section>`;
   }
   if (c.state === 'preview') {
     return `<section class="fb contribute" id="pr-contribute">
-      <h2>匿名貢獻給題庫</h2>
+      <p class="hint">AI 已去掉人名和公司，看一眼沒問題就送出（只存這段）：</p>
       <p class="quote after" id="pr-contribute-text">${escapeHtml(c.scenario)}</p>
-      <p class="hint">只會存下這段文字，不含你原本寫的內容。</p>
-      <button type="button" class="btn primary block" data-act="contribute-save" id="pr-contribute-save" ${busy ? 'disabled' : ''}>確認送出</button>
-      <button type="button" class="btn ghost block" data-act="contribute-cancel">不要了</button>
+      <button type="button" class="btn primary block" data-act="contribute-save" id="pr-contribute-save" ${busy ? 'disabled' : ''}>送出</button>
+      <p class="unsend-row"><button type="button" class="link-btn" data-act="contribute-cancel">不要了</button></p>
     </section>`;
   }
-  return `<section class="fb contribute" id="pr-contribute"><h2>匿名貢獻給題庫</h2><p id="pr-contribute-done">${escapeHtml(c.message)}</p></section>`;
+  return `<p class="contribute-done" id="pr-contribute-done">${escapeHtml(c.message)}</p>`;
 }
 
 function renderFeedback() {
@@ -964,7 +963,7 @@ async function contribute(mode) {
     : await api.contributeSave(ps.code, ps.contribution.scenario, ps.setup.brief.companion, ps.feedback?.companion?.id ?? '');
   ps.busy = '';
   if (result.ok && result.type === 'contribution_preview') ps.contribution = { state: 'preview', scenario: result.scenario };
-  else if (result.ok && result.type === 'contribution_saved') ps.contribution = { state: 'saved', message: '謝謝你！這個情境會被整理進題庫，幫助更多人練習。' };
+  else if (result.ok && result.type === 'contribution_saved') ps.contribution = { state: 'saved', message: '已匿名分享，謝謝你！' };
   else if (result.ok && result.type === 'contribution_rejected') ps.contribution = { state: 'rejected', message: result.message };
   else ps.contribution = { state: 'rejected', message: result.message ?? '這次沒有送出，請稍後再試。' };
   rerender();
@@ -1136,7 +1135,7 @@ export function handlePracticeClick(event) {
   } else if (act === 'contribute-preview') contribute('preview');
   else if (act === 'contribute-save') contribute('save');
   else if (act === 'contribute-cancel') {
-    ps.contribution = { state: 'rejected', message: '好的，這次的情境不會被送出。' };
+    ps.contribution = { state: 'rejected', message: '好的，這次不分享。' };
     rerender();
   }
   else if (act === 'retry-record') {

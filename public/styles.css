@@ -330,6 +330,10 @@ textarea, .code-form input {
 .drill-entry span { color: var(--ink-soft); font-size: .9rem; }
 .drill-line { margin-bottom: 8px; }
 .contribute { border-style: dashed; }
+.contribute.compact { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.contribute.compact p { margin: 0; flex: 1 1 180px; }
+.contribute .unsend-row { animation: none; margin-top: 4px; }
+.contribute-done { color: var(--ink-soft); text-align: center; margin: 12px 0; }
 .resonate { margin-top: 12px; }
 
 /* 點選情境 */

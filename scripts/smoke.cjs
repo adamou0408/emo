@@ -390,6 +390,8 @@ const PORT = 5174;
       // 匿名貢獻給題庫：先看改寫版，確認後才存
       await page.locator('#pr-contribute-preview').tap();
       await page.locator('#pr-contribute-text').waitFor();
+      await page.locator('#pr-contribute-text').scrollIntoViewIfNeeded();
+      await shot('5c-contribute');
       assert.equal(env.DB.contributions.length, 0, '預覽時不存');
       await page.locator('#pr-contribute-save').tap();
       await page.locator('#pr-contribute-done').waitFor();
