@@ -32,8 +32,6 @@
 
 ## 待同步回 bdinfo
 
-- 2026-12-06 心靈健身房的小抄可以存成圖片或用手機分享（圖片角落有網址，不上傳、不計數）。
-
 - 2026-12-05 EM2：贊助頁 https://portaly.cc/aixmoment（公司共用），金流審核中；通過後 Adam 說一聲再填進 emo 的 donateUrl。
 
 - 2026-12-05 心靈健身房 Turnstile 上線（EM4 完成）；預覽測試金鑰設好（EM5 完成）。
@@ -59,3 +57,4 @@
 - 2026-12-05 Adam 決定（D-012）：回饋先不引用論文；找到合適的專業合作夥伴當顧問後，再由顧問審訂依據清單。
 - 2026-12-05 Adam 決定（D-013）：商業模式交給 biz 主線負責，交接在 docs/handoff/business-model.md。
 - 2026-12-05 Adam 決定（D-014）：API 拒絕外站呼叫、pages.dev 正式網址不給練習；Adam 待辦：在 Cloudflare 建 Turnstile 網站金鑰（emo.aixmoment.com），給工作階段 site key、把 secret 設成 Pages 的加密環境變數。
+- 2026-12-06 心靈健身房的小抄可以存成圖片或用手機分享（圖片角落有網址，不上傳、不計數）。
