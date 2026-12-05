@@ -82,7 +82,7 @@ AI 扮演對方陪練 → 教練回饋。受眾是職場與生活的成長情境
 | 產品名稱與標語 | `public/src/brand.js` | 畫面、本機伺服器；靜態檔由 `test/site.test.js` 檢查一致 |
 | HTML 跳脫 | `public/src/html.js` | 所有畫面 |
 | 插畫 | `public/src/illustrations.js` | 每個畫面 |
-| 念出回覆（本機語音） | `public/src/voice.js` | 對練畫面 |
+| 念出回覆、用說的 | `public/src/voice.js` | 對練畫面 |
 | 找到自己的路（在意的事、四條路） | `public/src/self-path.js` | 畫面、提示、驗證、紀錄 |
 | 離線快取清單 | `public/sw.js` 的 `SHELL` | 測試檢查涵蓋 `public/src/` 每個檔案 |
 
@@ -172,8 +172,10 @@ AI 扮演對方陪練 → 教練回饋。受眾是職場與生活的成長情境
   （`emo-aixmoment.pages.dev` 不受影響）。所以 `sw.js` 用 `fetch(request, { cache: 'no-cache' })` 每次回伺服器確認版本。
   上線後使用者說沒看到新版時，先請他重新整理一次（新的 service worker 接手後就正常）；急的話用 pages.dev 網址。
   根本解法是在 Cloudflare 的 aixmoment.com → 快取 → 設定，把「瀏覽器快取 TTL」改成「遵循現有標頭」（會影響整個網域，要使用者決定）。
-- 語音輸入：用手機鍵盤的聽寫即可，不另做網頁麥克風按鈕（`_headers` 封鎖麥克風，Web Speech 會把聲音送到第三方，違反隱私說明）。
-  輸入框提示可以按鍵盤上的麥克風。若要做「整段用說的練」，先跟使用者決定聲音送到哪裡處理。
+- 用說的（2026-12-04 Adam 決定，D-005，取代原本「只用鍵盤聽寫」）：對練輸入框下有「按一下，用說的」（`voice.js` 的 `listen`，瀏覽器的
+  SpeechRecognition，`_headers` 改成 `microphone=(self)`）。聲音由手機或瀏覽器轉成文字（可能經過 Apple 或 Google），隱私說明有寫；
+  本站只收到文字。兩種模式可切換（`emo.mic.v1`）：「先讓我看」（預設，說完放進輸入框，可「重說」回到說之前的字）與「自動送出」
+  （聽錯用「收回這句」）。瀏覽器不支援就不顯示按鈕，鍵盤聽寫仍可用。smoke 用假的 SpeechRecognition（要同時蓋掉有前綴和沒前綴的）。
 - 念出他的回覆（2026-12-04 Adam 選，D-003）：對練畫面的「念出他的回覆」開關（`public/src/voice.js`，記在 `emo.voice.v1`，預設關），
   只用 `localService` 的本機中文語音，沒有就不顯示開關；念之前拿掉括號裡的動作。之後若做免手動模式（開車），
   Adam 已決定：全程只靠聲音、畫面不用看，開始前提醒先設定好再上路，回饋等停好車再看。

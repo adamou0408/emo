@@ -25,3 +25,23 @@ test('開關記在這台裝置', () => {
   assert.equal(box.get(VOICE_KEY), 'true');
   assert.equal(loadVoiceOn(storage), true);
 });
+
+import { MIC_KEY, listen, loadMicMode, saveMicMode, transcriptFrom } from '../public/src/voice.js';
+
+test('用說的：預設先讓我看；模式記在這台裝置', () => {
+  const box = new Map();
+  const storage = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, v) };
+  assert.equal(loadMicMode(storage), 'review', '辨識可能有錯，預設先看過再送');
+  saveMicMode(storage, 'auto');
+  assert.equal(box.get(MIC_KEY), '"auto"');
+  assert.equal(loadMicMode(storage), 'auto');
+  saveMicMode(storage, 'weird');
+  assert.equal(loadMicMode(storage), 'review');
+});
+
+test('辨識結果接成一段文字；瀏覽器不支援時回報 unsupported', () => {
+  assert.equal(transcriptFrom([[{ transcript: '我想先' }], [{ transcript: '聽聽你的想法' }]]), '我想先聽聽你的想法');
+  let ended = null;
+  listen({ onEnd: (text, error) => { ended = { text, error }; } });
+  assert.deepEqual(ended, { text: '', error: 'unsupported' });
+});

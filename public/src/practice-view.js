@@ -11,7 +11,9 @@ import {
   checksDone,
 } from './practice-data.js';
 import { CRISIS_NOTICE, screen, unlawfulNotice } from './practice-safety.js';
-import { loadVoiceOn, onVoicesReady, saveVoiceOn, speak, stopSpeaking, voiceAvailable } from './voice.js';
+import {
+  listen, loadMicMode, loadVoiceOn, micAvailable, onVoicesReady, saveMicMode, saveVoiceOn, speak, stopSpeaking, voiceAvailable,
+} from './voice.js';
 import { COMPANIONS, avatarSvg, companionLabel, getCompanion } from './companions.js';
 import { MAX_DRILL_ANSWER, drillSituation, getDrill, nextDrill } from './drills.js';
 import { DIMENSIONS, cleanDims, domainOf, isDimensionShown, isLife, isScenarioReady, keepShownDims, shownOptions } from './scenario.js';
@@ -59,6 +61,10 @@ const ps = {
   openerPicks: [], // 開場說法依點選順序組合（索引）
   hints: null, // 補充細節的例子（AI 依點選寫的）
   prevChecks: null, // 再練一次時，上次做到幾項
+  micMode: 'review', // 用說的：review 說完先看、auto 說完自動送出（voice.js）
+  micStop: null, // 正在聽時，停止的函式
+  micBase: '', // 開始說之前輸入框裡已經有的字（重說時回到這裡）
+  micSpoken: false, // 剛用說的放進輸入框，還沒送出（顯示「重說」）
 };
 
 const turnsUsed = () => ps.messages.filter((m) => m.role === 'manager').length;
@@ -76,6 +82,7 @@ export function initPractice(viewEl, store) {
   storage = store;
   ps.code = loadCode(storage);
   ps.voiceOn = loadVoiceOn(storage);
+  ps.micMode = loadMicMode(storage);
   onVoicesReady(() => { if (ps.step === 'chat') rerender(); });
   const fromUrl = scenarioFromUrl(window.location.search);
   if (fromUrl.situation || Object.keys(fromUrl.dims).length) {
@@ -92,7 +99,10 @@ function rerender({ focus = null, scroll = false } = {}) {
 }
 
 function goStep(step) {
-  if (step !== 'chat') stopSpeaking();
+  if (step !== 'chat') {
+    stopSpeaking();
+    stopMic();
+  }
   ps.step = step;
   ps.notice = null;
   renderPractice();
@@ -127,6 +137,7 @@ const PRIVACY = `<p class="privacy" id="pr-privacy">隱私說明：你寫的內�
 練習紀錄（狀況、狀況卡和回饋）只存在這台裝置的瀏覽器，不會上傳；逐字稿不會被保存。
 為了設計更好的練習題，網站只統計次數（例如哪位情緒小夥伴最常出現），不含你寫的任何文字；
 只有你主動選擇「匿名貢獻給題庫」並確認後，才會存下 AI 去掉人名公司後的改寫版本。
+在對練中按「用說的」時，聲音由你的手機或瀏覽器轉成文字（可能經過 Apple 或 Google），本站只收到轉好的文字。
 頁面瀏覽次數由詔雲自家的 biz.aixmoment.com 計數，只記頁面路徑與來源，不含練習內容、不用 cookie。</p>`;
 
 function noticeHtml() {
@@ -374,11 +385,69 @@ function renderChat() {
       <textarea id="pr-say" data-field="draft" rows="3" maxlength="${MAX_CHARS}" placeholder="你想怎麼開口？也可以按鍵盤上的麥克風用說的" ${disabled ? 'disabled' : ''}>${escapeHtml(ps.draft)}</textarea>
       <div class="composer-row">
         <span class="counter" data-counter="draft">${charCount(ps.draft)}／${MAX_CHARS}</span>
-        <button type="submit" class="btn primary" id="pr-send" ${disabled || !ps.draft.trim() ? 'disabled' : ''}>送出</button>
+        <button type="submit" class="btn primary" id="pr-send" ${disabled || ps.micStop || !ps.draft.trim() ? 'disabled' : ''}>送出</button>
       </div>
+      ${micHtml(disabled)}
     </form>`}
     ${guide}
     ${ps.busy === 'feedback' ? '' : `<button type="button" class="btn ${used >= 3 ? 'primary' : 'ghost'} block" data-act="finish" id="pr-finish" ${used === 0 || ps.busy ? 'disabled' : ''}>結束對練，看回饋</button>`}`;
+}
+
+// 用說的：網頁上的麥克風（瀏覽器不支援就不顯示，仍可用鍵盤上的麥克風）。
+function micHtml(disabled) {
+  if (!micAvailable()) return '';
+  const listening = Boolean(ps.micStop);
+  const modeBtn = (mode, label) => `<button type="button" class="seg" data-act="mic-mode" data-mode="${mode}" aria-pressed="${ps.micMode === mode}" ${listening ? 'disabled' : ''}>${label}</button>`;
+  return `<div class="mic" id="pr-mic-box">
+    <div class="mic-row">
+      <button type="button" class="btn mic-btn${listening ? ' listening' : ''}" data-act="mic" id="pr-mic" aria-pressed="${listening}" ${disabled ? 'disabled' : ''}>${listening ? '聽你說…（點一下停止）' : '按一下，用說的'}</button>
+      ${ps.micSpoken && !listening && ps.micMode === 'review' ? `<button type="button" class="btn ghost" data-act="mic-redo" id="pr-mic-redo" ${disabled ? 'disabled' : ''}>重說</button>` : ''}
+    </div>
+    <p class="mic-mode"><span>說完之後</span>${modeBtn('review', '先讓我看')}${modeBtn('auto', '自動送出')}</p>
+  </div>`;
+}
+
+function stopMic() {
+  const stop = ps.micStop;
+  ps.micStop = null;
+  stop?.();
+}
+
+const MIC_ERRORS = {
+  'not-allowed': '麥克風沒有開放權限。可以到瀏覽器設定允許這個網站使用麥克風，或改用鍵盤上的麥克風。',
+  'service-not-allowed': '這個瀏覽器不讓網頁用語音辨識，可以改用鍵盤上的麥克風。',
+  'no-speech': '沒有聽到聲音，再按一次「用說的」試試。',
+};
+
+// redo：重說，回到開始說之前的字。
+function startMic({ redo = false } = {}) {
+  if (ps.micStop || ps.busy) return;
+  if (redo) ps.draft = ps.micBase;
+  ps.micBase = ps.draft.trim();
+  ps.notice = null;
+  const join = (text) => (ps.micBase ? `${ps.micBase}${text}` : text);
+  let stop = null;
+  stop = listen({
+    onText: (text) => {
+      const box = view.querySelector('#pr-say');
+      if (box) box.value = join(text);
+    },
+    onEnd: (text, error) => {
+      if (ps.micStop !== stop && ps.micStop !== null) return;
+      ps.micStop = null;
+      if (!text) {
+        ps.draft = ps.micBase;
+        if (error && error !== 'aborted') ps.notice = { kind: 'error', body: MIC_ERRORS[error] ?? '語音辨識暫時不能用，可以改用鍵盤上的麥克風。' };
+        return rerender();
+      }
+      ps.draft = join(text);
+      ps.micSpoken = true;
+      if (ps.micMode === 'auto') return say();
+      rerender({ scroll: true });
+    },
+  });
+  ps.micStop = stop;
+  rerender();
 }
 
 function listHtml(items) {
@@ -763,6 +832,7 @@ async function say() {
 
   ps.messages = messages;
   ps.draft = '';
+  ps.micSpoken = false;
   ps.busy = 'turn';
   ps.notice = null;
   const controller = new AbortController();
@@ -940,6 +1010,14 @@ export function handlePracticeClick(event) {
     ps.dims = {};
     ps.setup = null;
     goStep('describe');
+  } else if (act === 'mic') {
+    if (ps.micStop) stopMic();
+    else startMic();
+  } else if (act === 'mic-redo') startMic({ redo: true });
+  else if (act === 'mic-mode') {
+    ps.micMode = target.dataset.mode;
+    saveMicMode(storage, ps.micMode);
+    rerender({ focus: `[data-act="mic-mode"][data-mode="${ps.micMode}"]` });
   } else if (act === 'voice') {
     // 打開時先念一次他最新說的話（還沒開口時念他的開場），讓人聽到聲音是什麼樣子。
     ps.voiceOn = !ps.voiceOn;

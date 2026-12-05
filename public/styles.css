@@ -462,3 +462,13 @@ textarea, .code-form input {
 .check-list p { margin: 2px 0 0; }
 .check-list .quote-line { color: var(--ink-soft); font-size: .9rem; overflow-wrap: anywhere; }
 .checks-prev { margin: -4px 0 6px; font-weight: 700; color: var(--ink-soft); }
+/* 用說的 */
+.mic { margin-top: 10px; }
+.mic-row { display: flex; gap: 8px; }
+.mic-btn { flex: 1; border: 2px solid var(--accent); background: var(--surface); color: var(--ink); font-weight: 700; }
+.mic-btn.listening { background: var(--accent); color: var(--accent-ink); animation: mic-pulse 1.2s ease-in-out infinite; }
+@keyframes mic-pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 25%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .mic-btn.listening { animation: none; } }
+.mic-mode { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; font-size: .85rem; color: var(--ink-soft); flex-wrap: wrap; }
+.mic-mode .seg { min-height: 36px; padding: 4px 12px; border-radius: 999px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); font-size: .85rem; }
+.mic-mode .seg[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
