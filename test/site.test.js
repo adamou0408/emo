@@ -129,3 +129,8 @@ test('贊助連結（D-009）：空的就不顯示，有的話只能是 https', 
   const { BRAND } = await import('../public/src/brand.js');
   assert.ok(BRAND.donateUrl === '' || /^https:\/\/[^\s"'<>]+$/.test(BRAND.donateUrl));
 });
+
+test('商業合作信箱只有一個來源：頁尾跟 brand.js 一致', async () => {
+  const { BRAND } = await import('../public/src/brand.js');
+  assert.ok(read('index.html').includes(`mailto:${BRAND.salesEmail}?`));
+});

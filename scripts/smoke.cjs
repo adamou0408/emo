@@ -387,6 +387,7 @@ const PORT = 5174;
       await page.locator('#pr-fb-carry [data-act="copy-carry"]').tap();
       await page.waitForFunction(() => /已複製|已選取/.test(document.querySelector('#pr-fb-carry [data-act="copy-carry"]').textContent));
 
+      assert.match(await page.locator('#pr-sales a').getAttribute('href'), /^mailto:sales@aixmoment\.com\?subject=/, '職場組回饋頁有商業合作');
       // 匿名貢獻給題庫：先看改寫版，確認後才存
       await page.locator('#pr-contribute-preview').tap();
       await page.locator('#pr-contribute-text').waitFor();

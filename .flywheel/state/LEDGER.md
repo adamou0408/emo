@@ -19,3 +19,4 @@
 | 2026-12-05 | 色系研究（4 位模擬使用者＋配色師 3 方案＋示意圖）→ 方案 A（D-007） | lead＋2 agents | multi | 高 | 雲端 | S | 0 | 1 | 1 | 方案與對比計算在 scratchpad color/；示意圖產生器 preview.js | — |
 | 2026-12-05 | 匿名貢獻簡化（D-008） | lead | single | 高 | 雲端 | XS | 0 | 1 | 1 | smoke 加 5c-contribute 截圖 | — |
 | 2026-12-05 | 第一階段：贊助連結（D-009） | lead | single | 高 | 雲端 | XS | 0 | 1 | 1 | brand.js donateUrl（空的就不顯示） | Cloudflare 連接器沒有改 WAF 的權限，流量保護規則沒建成 |
+| 2026-12-05 | 商業合作聯絡入口（D-010） | lead | single | 高 | 雲端 | XS | 0 | 1 | 1 | brand.js salesEmail＋site.test 檢查頁尾一致 | — |
