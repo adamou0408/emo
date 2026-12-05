@@ -21,3 +21,4 @@
 | 2026-12-05 | 第一階段：贊助連結（D-009） | lead | single | 高 | 雲端 | XS | 0 | 1 | 1 | brand.js donateUrl（空的就不顯示） | Cloudflare 連接器沒有改 WAF 的權限，流量保護規則沒建成 |
 | 2026-12-05 | 商業合作聯絡入口（D-010） | lead | single | 高 | 雲端 | XS | 0 | 1 | 1 | brand.js salesEmail＋site.test 檢查頁尾一致 | — |
 | 2026-12-05 | 對方扮演研究（16 位模擬使用者）→ 扮演規則、難度、選項（D-011） | lead＋3 agents | multi | 高 | 雲端 | M | 0 | 1 | 1 | 研究在 scratchpad persona/；LEVEL_TEXT 可延伸 | 模擬只照規則推演，真實模型效果要上線後驗 |
+| 2026-12-05 | 防盜用（D-014） | lead | single | 高 | 雲端 | XS | 0 | 1 | 1 | blockedOrigin＋測試 | — |

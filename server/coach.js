@@ -972,6 +972,25 @@ function apiErrorResponse(error) {
 }
 
 // action：status（GET）、verify、brief、turn、feedback、drill、path、contribute、count（POST）。
+// 防盜用（2026-12-05 Adam）：
+// 一、別的網站的網頁不能直接呼叫（瀏覽器會帶 Origin；跟本站不同就拒絕）。程式可以偽造標頭，這只擋網頁盜連；
+//     擋程式大量呼叫靠 Cloudflare 速率限制與之後的 Turnstile。
+// 二、正式站只走 emo.aixmoment.com：emo-aixmoment.pages.dev 不經過網域上的流量規則，所以不給呼叫 API（預覽分支不受影響）。
+export const PAGES_DEV_HOST = 'emo-aixmoment.pages.dev';
+
+export function blockedOrigin(request) {
+  const url = new URL(request.url);
+  if (url.hostname === PAGES_DEV_HOST) return '請改用 https://emo.aixmoment.com 練習。';
+  const origin = request.headers.get('origin');
+  if (origin && origin !== 'null') {
+    let host = '';
+    try { host = new URL(origin).hostname; } catch { host = ''; }
+    if (host !== url.hostname) return MESSAGES.badRequest;
+  }
+  if (request.headers.get('sec-fetch-site') === 'cross-site') return MESSAGES.badRequest;
+  return '';
+}
+
 export async function handlePractice(request, env = {}, action, { makeClient = createClient } = {}) {
   try {
     if (action === 'status') {
@@ -982,6 +1001,8 @@ export async function handlePractice(request, env = {}, action, { makeClient = c
       return json(404, errorBody('not_found', MESSAGES.badRequest));
     }
     if (request.method !== 'POST') return json(405, errorBody('method', MESSAGES.badRequest));
+    const blocked = blockedOrigin(request);
+    if (blocked) return json(403, errorBody('forbidden', blocked));
 
     // 圖鑑頁「說中我了」：公開、不需要邀請碼，只記次數。
     if (action === 'count') {

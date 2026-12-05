@@ -806,3 +806,14 @@ test('難度（D-011）：依點選改變扮演規則，回饋標準不變', () 
   assert.match(buildRoleplaySystem({ ...base, dims: { level: 'hard' } }), /很難談/);
   assert.match(buildRoleplaySystem({ ...base, dims: { level: 'easy' } }), /好說話/);
 });
+
+test('防盜用：別的網站不能呼叫，pages.dev 正式網址不給呼叫，本站與預覽可以', async () => {
+  const req = (url, headers = {}) => new Request(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: '{}' });
+  const code = async (r) => (await handlePractice(r, ENV, 'verify')).status;
+  assert.equal(await code(req('https://emo.aixmoment.com/api/practice/verify', { origin: 'https://evil.example' })), 403, '別的網站');
+  assert.equal(await code(req('https://emo.aixmoment.com/api/practice/verify', { 'sec-fetch-site': 'cross-site' })), 403);
+  assert.equal(await code(req('https://emo-aixmoment.pages.dev/api/practice/verify', { origin: 'https://emo-aixmoment.pages.dev' })), 403, 'pages.dev 正式網址');
+  assert.notEqual(await code(req('https://emo.aixmoment.com/api/practice/verify', { origin: 'https://emo.aixmoment.com', 'x-access-code': ENV.ACCESS_CODE })), 403, '本站');
+  assert.notEqual(await code(req('https://claude-x.emo-aixmoment.pages.dev/api/practice/verify', { origin: 'https://claude-x.emo-aixmoment.pages.dev', 'x-access-code': ENV.ACCESS_CODE })), 403, '預覽分支');
+  assert.notEqual(await code(req('http://localhost/api/practice/verify', { origin: 'http://localhost:4173', 'x-access-code': ENV.ACCESS_CODE })), 403, '本機（不同埠）');
+});
