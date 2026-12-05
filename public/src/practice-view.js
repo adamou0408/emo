@@ -76,11 +76,15 @@ const ps = {
 const turnsUsed = () => ps.messages.filter((m) => m.role === 'manager').length;
 
 // 從圖鑑頁「帶著這個情境去練練看」進來時，網址會帶 ?situation=（與 &companion=），先填好。
+// 常見情境頁（/situations/）另外帶 domain、relation、topic，生活組的題目才不會被當成職場。
+// 每個維度各自檢查，不認得的值只略過那一個；最後拿掉跟組別或「跟誰談」對不上的點選。
+const URL_DIMS = ['domain', 'relation', 'topic', 'companion'];
 export function scenarioFromUrl(search) {
   const params = new URLSearchParams(search);
   const situation = [...(params.get('situation') ?? '').trim()].slice(0, MAX_SITUATION_CHARS).join('');
-  const dims = cleanDims({ companion: params.get('companion') ?? '' }) ?? {};
-  return { situation, dims };
+  const picked = {};
+  for (const id of URL_DIMS) Object.assign(picked, cleanDims({ [id]: params.get(id) ?? '' }) ?? {});
+  return { situation, dims: keepShownDims(picked) };
 }
 
 export function initPractice(viewEl, store) {

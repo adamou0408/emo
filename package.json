@@ -8,6 +8,7 @@
     "start": "node scripts/serve.mjs",
     "test": "node --test",
     "smoke": "node scripts/smoke.cjs",
+    "situations": "node scripts/build-situations.mjs",
     "deploy": "node scripts/deploy.mjs"
   },
   "dependencies": {

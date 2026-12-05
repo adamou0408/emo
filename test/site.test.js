@@ -73,6 +73,9 @@ test('畫面文案沒有連續天數或懲罰式用語', () => {
     'public/src/practice-safety.js',
     'public/src/practice.js',
     'server/coach.js',
+    'scripts/situations-data.mjs',
+    'scripts/build-situations.mjs',
+    ...readdirSync(new URL('situations/', root)).map((name) => `public/situations/${name}`),
   ];
   for (const file of files) {
     const text = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8').toLowerCase();
@@ -133,4 +136,63 @@ test('贊助連結（D-009）：空的就不顯示，有的話只能是 https', 
 test('商業合作信箱只有一個來源：頁尾跟 brand.js 一致', async () => {
   const { BRAND } = await import('../public/src/brand.js');
   assert.ok(read('index.html').includes(`mailto:${BRAND.salesEmail}?`));
+});
+
+// 常見情境頁（2026-12-06）：靜態頁由 scripts/build-situations.mjs 產生，要跟資料一致、可被搜尋。
+test('常見情境頁跟 situations-data.mjs 一致（改了資料要跑 npm run situations）', async () => {
+  const { buildSituationFiles } = await import('../scripts/build-situations.mjs');
+  const files = buildSituationFiles();
+  for (const [path, content] of Object.entries(files)) {
+    assert.ok(existsSync(new URL(path, root)), `缺少 public/${path}，請跑 npm run situations`);
+    assert.equal(read(path).replace(/\r\n/g, '\n'), content, `public/${path} 跟資料不一致，請跑 npm run situations`);
+  }
+  const pages = readdirSync(new URL('situations/', root));
+  assert.equal(pages.length, Object.keys(files).filter((p) => p.startsWith('situations/')).length, 'public/situations/ 有多出來的舊檔案');
+});
+
+test('每個情境頁有標題、說明、canonical、Open Graph，並列在 sitemap 裡', async () => {
+  const { ORIGIN, INDEX_PATH, pagePath } = await import('../scripts/build-situations.mjs');
+  const { SITUATIONS, GROUPS } = await import('../scripts/situations-data.mjs');
+  const sitemap = read('sitemap.xml');
+  assert.match(read('robots.txt'), new RegExp(`Sitemap: ${ORIGIN}/sitemap.xml`));
+  assert.ok(sitemap.includes(`<loc>${ORIGIN}${INDEX_PATH}</loc>`));
+  assert.equal(SITUATIONS.length, 14);
+  assert.equal(new Set(SITUATIONS.map((s) => s.slug)).size, SITUATIONS.length, 'slug 不能重複');
+  assert.equal(new Set(SITUATIONS.map((s) => s.title)).size, SITUATIONS.length, '標題不能重複');
+  for (const s of SITUATIONS) {
+    assert.match(s.slug, /^[a-z0-9-]+$/);
+    assert.ok(GROUPS.some((g) => g.id === s.group));
+    assert.equal(s.openers.length, 3, `${s.slug} 要有三種開場說法`);
+    const html = read(`situations/${s.slug}.html`);
+    const url = `${ORIGIN}${pagePath(s)}`;
+    assert.match(html, /<title>[^<]+｜心靈健身房<\/title>/);
+    assert.match(html, /<meta name="description" content="[^"]{20,}">/);
+    assert.ok(html.includes(`<link rel="canonical" href="${url}">`));
+    assert.ok(html.includes(`<meta property="og:url" content="${url}">`));
+    assert.match(html, /<meta property="og:title" content="[^"]+">/);
+    assert.match(html, /<meta property="og:description" content="[^"]+">/);
+    assert.ok(sitemap.includes(`<loc>${url}</loc>`), `sitemap 缺少 ${s.slug}`);
+    assert.ok(html.includes('href="/situations/"'), `${s.slug} 要連回總覽`);
+    assert.ok(read('situations/index.html').includes(`href="${pagePath(s)}"`), `總覽缺少 ${s.slug}`);
+  }
+});
+
+test('「用這題開始練」帶的點選都是 scenario.js 認得、而且在那個關係下看得到的選項', async () => {
+  const { practiceHref } = await import('../scripts/build-situations.mjs');
+  const { SITUATIONS } = await import('../scripts/situations-data.mjs');
+  const { cleanDims, keepShownDims, domainOf } = await import('../public/src/scenario.js');
+  const { MAX_SITUATION_CHARS } = await import('../public/src/practice-data.js');
+  for (const s of SITUATIONS) {
+    assert.deepEqual(cleanDims(s.dims), s.dims, `${s.slug} 有不認得的選項`);
+    assert.deepEqual(keepShownDims(s.dims), s.dims, `${s.slug} 的選項在這個關係下不會出現`);
+    assert.equal(domainOf(s.dims), s.dims.domain);
+    assert.ok([...s.situation].length <= MAX_SITUATION_CHARS);
+    const params = new URL(practiceHref(s), 'https://x').searchParams;
+    assert.equal(params.get('situation'), s.situation);
+    assert.equal(params.get('relation'), s.dims.relation);
+  }
+});
+
+test('首頁頁尾有「常見情境」入口', () => {
+  assert.match(read('index.html'), /<a href="situations\/">常見情境<\/a>/);
 });
