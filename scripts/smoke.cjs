@@ -219,7 +219,9 @@ const PORT = 5174;
 
       // 對練：語氣不同，部屬反應不同
       await page.locator('#pr-start').tap();
-      assert.match(await page.locator('.stage').textContent(), /抱著筆電/);
+      assert.match(await page.locator('#pr-opening .msg-act').textContent(), /抱著筆電/, '開場的動作用小字');
+      assert.match(await page.locator('#pr-opening p').textContent(), /^主管，是要談報表的事嗎？$/, '他的開場是靠左的泡泡');
+      assert.match(await page.locator('#pr-opening .msg-who').textContent(), /他/);
       assert.equal(await page.locator('#pr-focus').count(), 0, '第一次練沒有刻意練的重點');
       assert.match(await page.locator('#pr-chat-hint').textContent(), /結束對練，看回饋/, '對練一開始就說怎麼結束');
 
@@ -243,10 +245,15 @@ const PORT = 5174;
       // 用說的（先讓我看）：說完放進輸入框不送出，可以重說
       assert.equal(await page.locator('[data-act="mic-mode"][data-mode="review"]').getAttribute('aria-pressed'), 'true', '預設先讓我看');
       await page.evaluate(() => { window.__nextSpeech = '我們來談談禁度'; });
+      // 第一次用說的：先問要不要念出他的回覆（D-006），答完就開始聽
       await page.locator('#pr-mic').tap();
+      await page.locator('#pr-voice-ask').waitFor();
+      await shot('4g-voice-ask');
+      await noOverflow('第一次用說的');
+      await page.locator('#pr-voice-no').tap();
       await page.locator('#pr-mic-redo').waitFor();
       assert.equal(await page.inputValue('#pr-say'), '我們來談談禁度', '說的話放進輸入框');
-      assert.equal(await page.locator('.msg').count(), 0, '先讓我看：不會自動送出');
+      assert.equal(await page.locator('#pr-chat .msg:not(.opening)').count(), 0, '先讓我看：不會自動送出');
       await page.evaluate(() => { window.__nextSpeech = '我們來談談進度'; });
       await page.locator('#pr-mic-redo').tap();
       await page.waitForFunction(() => document.querySelector('#pr-say').value === '我們來談談進度');
@@ -263,9 +270,9 @@ const PORT = 5174;
       await page.locator('#pr-unsend').tap();
       assert.equal(await page.inputValue('#pr-say'), '我們來談談禁度', '收回後放回輸入框可以改');
       await page.waitForTimeout(1700);
-      assert.equal(await page.locator('.msg').count(), 0);
+      assert.equal(await page.locator('#pr-chat .msg:not(.opening)').count(), 0);
       // 切到別的 App（頁面隱藏）時關掉麥克風
-      await page.evaluate(() => { window.webkitSpeechRecognition.prototype.start = function () {}; });
+      await page.evaluate(() => { const P = window.webkitSpeechRecognition.prototype; P.__start = P.start; P.start = function () {}; });
       await page.locator('#pr-mic').tap();
       assert.equal(await page.locator('#pr-mic').getAttribute('aria-pressed'), 'true');
       await page.evaluate(() => {
@@ -274,7 +281,7 @@ const PORT = 5174;
         delete document.visibilityState;
       });
       assert.equal(await page.locator('#pr-mic').getAttribute('aria-pressed'), 'false', '頁面隱藏時停止收音');
-      await page.evaluate(() => { delete window.webkitSpeechRecognition.prototype.start; });
+      await page.evaluate(() => { const P = window.webkitSpeechRecognition.prototype; P.start = P.__start; });
       await page.locator('[data-act="mic-mode"][data-mode="review"]').tap();
       await page.fill('#pr-say', '');
 
@@ -286,10 +293,10 @@ const PORT = 5174;
       await shot('4e-unsend');
       await page.locator('#pr-unsend').tap();
       assert.equal(await page.inputValue('#pr-say'), '我們來談談禁度', '收回的句子放回輸入框');
-      assert.equal(await page.locator('.msg').count(), 0, '收回的那句不留在對話裡');
+      assert.equal(await page.locator('#pr-chat .msg:not(.opening)').count(), 0, '收回的那句不留在對話裡');
       assert.match(await page.locator('#pr-turns').textContent(), /已說 0／12 句/, '收回不算回合');
       await page.waitForTimeout(1700);
-      assert.equal(await page.locator('.msg').count(), 0, '原本的回覆到了也不會出現');
+      assert.equal(await page.locator('#pr-chat .msg:not(.opening)').count(), 0, '原本的回覆到了也不會出現');
       await page.fill('#pr-say', '');
 
       // 對練中可以展開狀況卡，不用離開對話；重畫後仍保持展開
@@ -302,20 +309,32 @@ const PORT = 5174;
       assert.equal(await page.locator('#pr-brief-card').count(), 1, '對練畫面只有一份狀況卡');
       await shot('4b-brief-peek');
       await noOverflow('對練中的狀況卡');
-      // 念出他的回覆：打開時先念一次（去掉括號裡的動作），之後每次回覆都念
-      assert.equal(await page.locator('#pr-voice').getAttribute('aria-pressed'), 'false', '預設關');
+      // 念出他的回覆（D-006）：剛才選了不用；打開時先念一次（去掉括號裡的動作），之後只念用說的那句之後的回覆
+      assert.equal(await page.locator('#pr-voice').getAttribute('aria-checked'), 'false', '剛才選了不用');
+      await page.locator('[data-act="replay"][data-index="-1"]').tap();
+      assert.equal(await page.evaluate(() => window.__spoken.length), 1, '開場可以再聽一次');
       await page.locator('#pr-voice').tap();
-      assert.equal(await page.locator('#pr-voice').getAttribute('aria-pressed'), 'true');
-      assert.equal(await page.evaluate(() => window.__spoken.length), 1, '打開時念他的開場');
-      assert.ok(!(await page.evaluate(() => window.__spoken[0])).includes('（'), '不念括號裡的動作');
-      assert.match(await say('你到底為什麼又晚了！'), /怪我/, '被逼急時應該防衛');
-      assert.match(await page.evaluate(() => window.__spoken.at(-1)), /怪我/, '他的回覆有念出來');
-      await page.locator('#pr-voice').tap();
+      assert.equal(await page.locator('#pr-voice').getAttribute('aria-checked'), 'true');
+      assert.equal(await page.evaluate(() => window.__spoken.length), 2, '打開時念他的開場');
+      assert.ok(!(await page.evaluate(() => window.__spoken[1])).includes('（'), '不念括號裡的動作');
+      await page.evaluate(() => { window.__nextSpeech = '你到底為什麼又晚了！'; });
+      await page.locator('#pr-mic').tap();
+      await page.locator('#pr-mic-redo').waitFor();
+      await page.locator('#pr-send').tap();
+      await page.locator('.msg.report').nth(1).waitFor();
+      assert.match(await page.locator('.msg.report').nth(1).textContent(), /怪我/, '被逼急時應該防衛');
+      assert.match(await page.evaluate(() => window.__spoken.at(-1)), /怪我/, '用說的那句，他的回覆有念出來');
+      await shot('4h-his-bubble');
       assert.equal(await page.locator('#pr-openers').count(), 0, '說了第一句後不再提供開場說法');
       assert.equal(await peekOpen(), true, '送出一句、他回覆之後仍是展開的');
       await page.locator('#pr-brief-peek summary').tap();
       assert.equal(await peekOpen(), false);
+      const spokenBefore = await page.evaluate(() => window.__spoken.length);
       assert.match(await say('我想聽聽你覺得卡在哪裡，這陣子辛苦了。'), /放鬆/, '被理解時應該軟化');
+      assert.equal(await page.evaluate(() => window.__spoken.length), spokenBefore, '打字送出的那句不念');
+      await page.locator('.msg.report').nth(2).locator('.replay').tap();
+      assert.match(await page.evaluate(() => window.__spoken.at(-1)), /卡在規格/, '每句都可以再聽一次');
+      await page.locator('#pr-voice').tap();
       assert.match(await page.locator('#pr-turns').textContent(), /已說 2／12 句/);
 
       // 這句重練：原句放回輸入框、畫面保留並劃線、他不記得，重練掉的那句也算回合
@@ -379,7 +398,7 @@ const PORT = 5174;
 
       // 用同樣的狀況再練一次：帶著上次「下次可以試」的那一點，並用完 12 回合
       await page.locator('#pr-retry').tap();
-      assert.equal(await page.locator('.msg').count(), 0);
+      assert.equal(await page.locator('#pr-chat .msg:not(.opening)').count(), 0);
       assert.match(await page.locator('.chat-title').textContent(), /進度延遲/);
       await page.locator('#pr-focus').waitFor();
       const focusBody = () => page.locator('#pr-focus').evaluate((el) => el.textContent.slice(el.querySelector('span').textContent.length).trim());
@@ -586,7 +605,7 @@ const PORT = 5174;
       await page.locator('#pr-start').click();
       await page.fill('#pr-say', '你到底為什麼又晚了！');
       await page.locator('#pr-send').click();
-      await page.locator('.msg.report').waitFor();
+      await page.locator('.msg.report:not(.opening)').waitFor();
       await page.locator('#pr-finish').click();
       await page.locator('#pr-fb-feelings').waitFor();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${name} 回饋頁不應橫向捲動`);

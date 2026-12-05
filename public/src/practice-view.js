@@ -12,7 +12,8 @@ import {
 } from './practice-data.js';
 import { CRISIS_NOTICE, screen, unlawfulNotice } from './practice-safety.js';
 import {
-  listen, loadMicMode, loadVoiceOn, micAvailable, onVoicesReady, saveMicMode, saveVoiceOn, speak, stopSpeaking, voiceAvailable,
+  listen, loadMicMode, loadVoiceOn, micAvailable, onVoicesReady, saveMicMode, saveVoiceOn, speak, splitStage, stopSpeaking,
+  voiceAsked, voiceAvailable,
 } from './voice.js';
 import { COMPANIONS, avatarSvg, companionLabel, getCompanion } from './companions.js';
 import { MAX_DRILL_ANSWER, drillSituation, getDrill, nextDrill } from './drills.js';
@@ -82,6 +83,7 @@ export function initPractice(viewEl, store) {
   storage = store;
   ps.code = loadCode(storage);
   ps.voiceOn = loadVoiceOn(storage);
+  ps.voiceAsk = false; // 第一次按「用說的」時，先問要不要念出他的回覆
   ps.micMode = loadMicMode(storage);
   onVoicesReady(() => { if (ps.step === 'chat') rerender(); });
   // 網頁不能自己收回已經允許的麥克風權限，但可以在合理的時候把麥克風關掉，手機上的麥克風指示燈就會熄：
@@ -323,7 +325,7 @@ function openersHtml(disabled) {
   // 已經從輸入框刪掉的那句，就不再算是點選的。
   const picks = ps.openerPicks.filter((i) => openers[i] && ps.draft.includes(openers[i]));
   return `<div class="openers" id="pr-openers">
-    <p class="hint">不知道怎麼開口？可以點好幾句，會照你點的順序接起來，再改成你的說法。</p>
+    <p class="hint"><b>換你說了。</b>不知道怎麼開口？點一下放進輸入框，不會直接送出；可以點好幾句，照順序接起來再改。</p>
     ${openers.map((t, i) => {
       const order = picks.indexOf(i);
       return `<button type="button" class="opener" data-act="opener" data-index="${i}" aria-pressed="${order >= 0}" ${disabled ? 'disabled' : ''}>${escapeHtml(t)}${order >= 0 ? `<span class="order" aria-label="第 ${order + 1} 句">${order + 1}</span>` : ''}</button>`;
@@ -337,12 +339,29 @@ function canRetract() {
   return !ps.busy && last?.role === 'report' && !last.retracted && turnsUsed() < MAX_TURNS;
 }
 
+// 他說的話：靠左、標「他」與他的小夥伴頭像，括號裡的動作用小字；可以再聽一次（D-006）。
+function hisWho() {
+  const c = getCompanion(ps.setup?.brief.companion);
+  return `${c ? avatarSvg(c, 'msg-avatar') : ''}他`;
+}
+
+function replayBtn(index) {
+  return voiceAvailable()
+    ? `<button type="button" class="replay" data-act="replay" data-index="${index}" aria-label="再聽一次他說的這句"><span aria-hidden="true">🔊</span> 再聽一次</button>` : '';
+}
+
+function hisLine(text, index, extra = '') {
+  const { act, words } = splitStage(text);
+  return `${act ? `<span class="msg-act">（${escapeHtml(act)}）</span>` : ''}${words ? `<p>${escapeHtml(words)}</p>` : ''}${extra}${words && index !== null ? replayBtn(index) : ''}`;
+}
+
 function bubble(m, i) {
-  const who = m.role === 'manager' ? '你' : '他';
+  const mine = m.role === 'manager';
   const tag = m.retracted ? '<span class="msg-tag">重練掉的</span>' : '';
-  const redo = m.role === 'manager' && i === ps.messages.length - 2 && canRetract()
+  const redo = mine && i === ps.messages.length - 2 && canRetract()
     ? '<button type="button" class="retract" data-act="retract" id="pr-retract">這句重練</button>' : '';
-  return `<div class="msg ${m.role}${m.retracted ? ' retracted' : ''}"><span class="msg-who">${who}${tag}</span><p>${escapeHtml(m.text)}</p>${redo}</div>`;
+  const body = mine ? `<p>${escapeHtml(m.text)}</p>${redo}` : hisLine(m.text, m.retracted ? null : i);
+  return `<div class="msg ${m.role}${m.retracted ? ' retracted' : ''}"><span class="msg-who">${mine ? '你' : hisWho()}${tag}</span>${body}</div>`;
 }
 
 // 重練最新一句：原句留著、劃線；他不記得那一組，回饋會拿來對照；原句放回輸入框讓你改。
@@ -364,7 +383,7 @@ function renderChat() {
   const full = used >= MAX_TURNS;
   const disabled = Boolean(ps.busy) || full;
   const busyLine = ps.busy === 'turn'
-    ? '<p class="typing" id="pr-typing">他正在想怎麼回<span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p><p class="unsend-row"><button type="button" class="link-btn" data-act="unsend" id="pr-unsend">打錯了？收回這句</button></p>'
+    ? '<p class="typing" id="pr-typing">他正在想怎麼回<span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p><p class="unsend-row"><button type="button" class="link-btn" data-act="unsend" id="pr-unsend">想改這句？可以先收回</button></p>'
     : ps.busy === 'feedback' ? `<p class="typing" id="pr-typing">${full ? `${MAX_TURNS} 句都說完了，` : ''}教練正在整理回饋</p>` : '';
   // 什麼時候可以結束：還沒說話時說怎麼開始；說了幾句後提醒可以看回饋。
   const guide = ps.busy || full ? '' : used === 0
@@ -376,12 +395,12 @@ function renderChat() {
       <p class="chat-title">${escapeHtml(brief.title)}</p>
       <p class="chat-count" id="pr-turns">已說 ${used}／${MAX_TURNS} 句</p>
     </div>
-    ${voiceAvailable() ? `<p class="voice-row"><button type="button" class="link-btn" data-act="voice" id="pr-voice" aria-pressed="${ps.voiceOn}">${ps.voiceOn ? '念出他的回覆：開' : '念出他的回覆：關'}</button><span class="hint">用手機內建的聲音，不會送出去</span></p>` : ''}
+    ${voiceAvailable() && micAvailable() ? `<p class="voice-row"><button type="button" class="switch" role="switch" data-act="voice" id="pr-voice" aria-checked="${ps.voiceOn}" aria-pressed="${ps.voiceOn}"><span aria-hidden="true">🔊</span>用說的時，念出他的回覆<span class="switch-knob" aria-hidden="true"></span></button></p>` : ''}
     ${ps.focus ? `<p class="focus-pin" id="pr-focus"><span>這次刻意練</span>${escapeHtml(ps.focus)}</p>` : ''}
     <details class="brief-peek" id="pr-brief-peek" ${ps.briefOpen ? 'open' : ''}><summary>看狀況卡</summary>${briefHtml(brief)}</details>
     ${ps.messages.length ? '' : illustration('chat', { small: true, his: brief.companion })}
     <div class="chat" id="pr-chat" aria-live="polite">
-      <p class="stage">${escapeHtml(brief.opening)}</p>
+      <div class="msg report opening" id="pr-opening"><span class="msg-who">${hisWho()}<span class="msg-tag">先開口</span></span>${hisLine(brief.opening, -1)}</div>
       ${ps.messages.map(bubble).join('')}
       ${busyLine}
     </div>
@@ -406,6 +425,15 @@ function renderChat() {
 // 用說的：網頁上的麥克風（瀏覽器不支援就不顯示，仍可用鍵盤上的麥克風）。
 function micHtml(disabled) {
   if (!micAvailable()) return '';
+  if (ps.voiceAsk) {
+    return `<div class="mic voice-ask" id="pr-voice-ask" role="group" aria-labelledby="pr-voice-ask-q">
+      <p id="pr-voice-ask-q"><b>用說的時，要不要把他的回覆也念出來？</b>用手機內建的聲音，不會送出去；之後可以在上面切換。</p>
+      <div class="mic-row">
+        <button type="button" class="btn primary" data-act="voice-ask" data-on="1" id="pr-voice-yes">念出來</button>
+        <button type="button" class="btn ghost" data-act="voice-ask" data-on="0" id="pr-voice-no">不用，我看字</button>
+      </div>
+    </div>`;
+  }
   const listening = Boolean(ps.micStop);
   const modeBtn = (mode, label) => `<button type="button" class="seg" data-act="mic-mode" data-mode="${mode}" aria-pressed="${ps.micMode === mode}" ${listening ? 'disabled' : ''}>${label}</button>`;
   return `<div class="mic" id="pr-mic-box">
@@ -432,6 +460,10 @@ const MIC_ERRORS = {
 // redo：重說，回到開始說之前的字。
 function startMic({ redo = false } = {}) {
   if (ps.micStop || ps.busy) return;
+  if (voiceAvailable() && !voiceAsked(storage)) {
+    ps.voiceAsk = true;
+    return rerender({ focus: '#pr-voice-yes' });
+  }
   if (redo) ps.draft = ps.micBase;
   ps.micBase = ps.draft.trim();
   ps.notice = null;
@@ -842,6 +874,7 @@ async function say() {
 
   ps.messages = messages;
   ps.draft = '';
+  const spoken = ps.micSpoken; // 這句是用說的，他的回覆才念出來（D-006）
   ps.micSpoken = false;
   ps.busy = 'turn';
   ps.notice = null;
@@ -859,7 +892,7 @@ async function say() {
   }
   if (result.ok && result.type === 'reply') {
     ps.messages = [...messages, { role: 'report', text: result.reply }];
-    if (ps.voiceOn) speak(result.reply);
+    if (ps.voiceOn && spoken) speak(result.reply);
     // 句數用完就自動開始分析，不用再按「結束對練」。
     if (turnsUsed() >= MAX_TURNS) return finish();
     return rerender({ focus: '#pr-say', scroll: true });
@@ -1029,6 +1062,15 @@ export function handlePracticeClick(event) {
     ps.micMode = target.dataset.mode;
     saveMicMode(storage, ps.micMode);
     rerender({ focus: `[data-act="mic-mode"][data-mode="${ps.micMode}"]` });
+  } else if (act === 'voice-ask') {
+    ps.voiceOn = target.dataset.on === '1';
+    saveVoiceOn(storage, ps.voiceOn);
+    ps.voiceAsk = false;
+    startMic();
+  } else if (act === 'replay') {
+    const index = Number(target.dataset.index);
+    const text = index < 0 ? ps.setup.brief.opening : ps.messages[index]?.text;
+    if (text) speak(text);
   } else if (act === 'voice') {
     // 打開時先念一次他最新說的話（還沒開口時念他的開場），讓人聽到聲音是什麼樣子。
     ps.voiceOn = !ps.voiceOn;
