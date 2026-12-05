@@ -62,6 +62,8 @@ export const DIMENSIONS = [
       { id: 'conflict', label: '衝突或誤會', labels: { partner: '吵架或誤會', child: '吵架或誤會', parent: '吵架或誤會', family: '吵架或誤會', friend: '吵架或誤會' } },
       { id: 'career', label: '薪資、升遷或去留', labels: { report: '他的薪資、升遷或去留', boss: '我的薪資或升遷' }, only: ['report', 'boss', 'other'], domain: 'work' },
       { id: 'boundary', label: '拒絕或設界線' },
+      // 2026-12-05 Adam：被評論外表、身材、打扮（不做美妝建議，練的是怎麼回應）
+      { id: 'appearance', label: '他評論我的外表或打扮', only: ['boss', 'peer', 'client', 'other', 'parent', 'partner', 'family', 'friend', 'someone'] },
       { id: 'recognition', label: '肯定與好消息', labels: { boss: '分享我的成果與好消息', client: '分享好消息', child: '肯定他的努力' } },
       // 對方不會改變時，選擇自己的路（2026-12-03 Adam 決定，C）
       { id: 'move', label: '我想提轉調或離開', only: ['boss', 'other'], domain: 'work' },
