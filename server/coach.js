@@ -25,6 +25,7 @@ import { MAX_DRILL_ANSWER, getDrill } from '../public/src/drills.js';
 import { PATHS, PATH_IDS, cleanPathInput, getPath, getValue, isPathReady } from '../public/src/self-path.js';
 import { cleanDims, counterpartRole, dimsLines, getDimension, getOption, isLife, isScenarioReady } from '../public/src/scenario.js';
 import { hasStore, isValidCount, recordCount, saveContribution } from './store.js';
+import { HUMAN_PASS_HEADER, HUMAN_PASS_MINUTES, TURNSTILE_HOST } from '../public/src/human.js';
 import {
   CRISIS_NOTICE,
   hasCrisisSignal,
@@ -60,6 +61,8 @@ export const MESSAGES = {
   noAnswer: '先寫下你會怎麼回。',
   drillTooLong: `回應最多 ${MAX_DRILL_ANSWER} 字，挑最想說的那一句。`,
   contributeOff: '題庫投稿還沒開放。',
+  humanRequired: '要先確認你是真人，請重新整理頁面再試一次。',
+  humanFailed: '沒能確認你是真人，請重新整理頁面再試一次。',
   contributeRejected: '這個情境不太適合放進題庫（可能包含太私人的細節），謝謝你願意分享。',
   tooManyTurns: `這次對練的 ${MAX_TURNS} 回合都用上了，來看看回饋吧。`,
   noTurns: '先跟對方說幾句話，才有內容可以給回饋。',
@@ -1016,14 +1019,53 @@ export function isPreviewHost(request) {
   return host !== PAGES_DEV_HOST && host.endsWith(`.${PAGES_DEV_HOST}`);
 }
 
-export async function handlePractice(request, env = {}, action, { makeClient = createClient } = {}) {
+// 確認是真人（Turnstile，D-014）：只在正式網址、而且設了 TURNSTILE_SECRET_KEY 時啟用；沒設密鑰時網站照常運作。
+export function humanCheckOn(env = {}, request) {
+  return Boolean(String(env.TURNSTILE_SECRET_KEY ?? '').trim()) && new URL(request.url).hostname === TURNSTILE_HOST;
+}
+
+const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const passKey = (secret) => crypto.subtle.importKey('raw', new TextEncoder().encode(`emo-human-pass:${secret}`), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+
+// 通行證：「到期時間.簽章」，不含任何使用者資訊。
+export async function signPass(secret, expires) {
+  const sig = await crypto.subtle.sign('HMAC', await passKey(secret), new TextEncoder().encode(String(expires)));
+  return `${expires}.${b64url(sig)}`;
+}
+
+export async function checkPass(secret, pass, now = Date.now()) {
+  const [exp, sig] = String(pass ?? '').split('.');
+  const expires = Number(exp);
+  if (!sig || !Number.isFinite(expires) || expires < now || expires > now + HUMAN_PASS_MINUTES * 60_000 * 2) return false;
+  const expected = (await signPass(secret, expires)).split('.')[1];
+  let diff = expected.length ^ sig.length;
+  for (let i = 0; i < Math.max(expected.length, sig.length); i++) diff |= (expected.charCodeAt(i) || 0) ^ (sig.charCodeAt(i) || 0);
+  return diff === 0;
+}
+
+// 向 Cloudflare 確認 Turnstile token。只送密鑰與 token，不送 IP。
+async function verifyTurnstile(secret, token, verifyFetch) {
+  if (!token || typeof token !== 'string' || token.length > 4096) return false;
+  try {
+    const form = new FormData();
+    form.append('secret', secret);
+    form.append('response', token);
+    const res = await verifyFetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form });
+    const data = await res.json();
+    return Boolean(data?.success) && (!data.hostname || data.hostname === TURNSTILE_HOST);
+  } catch {
+    return false;
+  }
+}
+
+export async function handlePractice(request, env = {}, action, { makeClient = createClient, verifyFetch = (...args) => fetch(...args), now = Date.now } = {}) {
   if (isPreviewHost(request)) env = { ...env, DB: undefined };
   try {
     if (action === 'status') {
       if (request.method !== 'GET') return json(405, errorBody('method', MESSAGES.badRequest));
       return json(200, { ...checkConfig(env), contribute: hasStore(env) });
     }
-    if (!['verify', 'brief', 'turn', 'feedback', 'drill', 'path', 'hints', 'contribute', 'count'].includes(action)) {
+    if (!['verify', 'human', 'brief', 'turn', 'feedback', 'drill', 'path', 'hints', 'contribute', 'count'].includes(action)) {
       return json(404, errorBody('not_found', MESSAGES.badRequest));
     }
     if (request.method !== 'POST') return json(405, errorBody('method', MESSAGES.badRequest));
@@ -1045,6 +1087,20 @@ export async function handlePractice(request, env = {}, action, { makeClient = c
       return json(401, errorBody('bad_code', MESSAGES.badCode));
     }
     if (action === 'verify') return json(200, { ok: true });
+
+    // 確認是真人：Turnstile token 換一張通行證；其他要用 AI 的路由都要帶通行證。
+    const humanOn = humanCheckOn(env, request);
+    if (action === 'human') {
+      if (!humanOn) return json(200, { ok: true, pass: '' });
+      const body = await readBody(request);
+      const secret = String(env.TURNSTILE_SECRET_KEY).trim();
+      if (!(await verifyTurnstile(secret, body?.token, verifyFetch))) return json(403, errorBody('human_failed', MESSAGES.humanFailed));
+      const expires = now() + HUMAN_PASS_MINUTES * 60_000;
+      return json(200, { ok: true, pass: await signPass(secret, expires), expires });
+    }
+    if (humanOn && !(await checkPass(String(env.TURNSTILE_SECRET_KEY).trim(), request.headers.get(HUMAN_PASS_HEADER), now()))) {
+      return json(403, errorBody('human_required', MESSAGES.humanRequired));
+    }
 
     const body = await readBody(request);
 

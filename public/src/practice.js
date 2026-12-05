@@ -4,6 +4,7 @@
 import { BRIEF_FIELDS, MAX_BRIEF_CHARS } from './practice-data.js';
 import { cleanDims, isScenarioReady } from './scenario.js';
 import { PATH_IDS, cleanPathInput } from './self-path.js';
+import { HUMAN_PASS_HEADER } from './human.js';
 
 export const PRACTICE_KEY = 'emo.practice.v2';
 export const LEGACY_PRACTICE_KEY = 'emo.practice.v1';
@@ -140,7 +141,7 @@ export function saveCode(storage, code) {
 
 const NETWORK_MESSAGE = '連不上伺服器，請確認網路後再試一次。';
 
-async function request(fetchImpl, path, { method = 'POST', code, body, signal, keepalive = false } = {}) {
+async function request(fetchImpl, path, { method = 'POST', code, body, signal, keepalive = false, pass = '' } = {}) {
   let response;
   try {
     response = await fetchImpl(`/api/practice/${path}`, {
@@ -148,6 +149,7 @@ async function request(fetchImpl, path, { method = 'POST', code, body, signal, k
       headers: {
         ...(body ? { 'content-type': 'application/json' } : {}),
         ...(code ? { 'x-access-code': code } : {}),
+        ...(pass ? { [HUMAN_PASS_HEADER]: pass } : {}),
       },
       body: body ? JSON.stringify(body) : undefined,
       ...(signal ? { signal } : {}),
@@ -171,21 +173,31 @@ async function request(fetchImpl, path, { method = 'POST', code, body, signal, k
   return { ok: true, ...data };
 }
 
-export function createApi(fetchImpl = (...args) => fetch(...args)) {
+// human：human.js 的 createHuman（正式網址確認是真人）。要用 AI 的呼叫先帶通行證；
+// 通行證過期或被拒（human_required）時重驗一次再送。
+export function createApi(fetchImpl = (...args) => fetch(...args), human = null) {
+  const ai = async (path, opts) => {
+    const first = await request(fetchImpl, path, { ...opts, pass: await human?.pass() ?? '' });
+    if (first.ok || first.error !== 'human_required' || !human) return first;
+    human.reset();
+    return request(fetchImpl, path, { ...opts, pass: await human.pass() });
+  };
   return {
     status: () => request(fetchImpl, 'status', { method: 'GET' }),
     verify: (code) => request(fetchImpl, 'verify', { code }),
-    brief: (code, { situation, dims }) => request(fetchImpl, 'brief', { code, body: { situation, dims } }),
+    brief: (code, { situation, dims }) => ai('brief', { code, body: { situation, dims } }),
     // signal：使用者在他回覆前按「收回這句」時取消請求。
-    turn: (code, setup, messages, { signal } = {}) => request(fetchImpl, 'turn', { code, body: { setup, messages }, signal }),
-    feedback: (code, setup, messages, focus = '') => request(fetchImpl, 'feedback', { code, body: { setup, messages, focus } }),
-    hints: (code, dims) => request(fetchImpl, 'hints', { code, body: { dims } }),
-    path: (code, { companions, values, note }) => request(fetchImpl, 'path', { code, body: { companions, values, note } }),
-    drill: (code, drillId, answer) => request(fetchImpl, 'drill', { code, body: { drillId, answer } }),
-    contributePreview: (code, { situation, dims }) => request(fetchImpl, 'contribute', { code, body: { mode: 'preview', situation, dims } }),
-    contributeSave: (code, scenario, hisCompanion, yourCompanion) => request(fetchImpl, 'contribute', {
+    turn: (code, setup, messages, { signal } = {}) => ai('turn', { code, body: { setup, messages }, signal }),
+    feedback: (code, setup, messages, focus = '') => ai('feedback', { code, body: { setup, messages, focus } }),
+    hints: (code, dims) => ai('hints', { code, body: { dims } }),
+    path: (code, { companions, values, note }) => ai('path', { code, body: { companions, values, note } }),
+    drill: (code, drillId, answer) => ai('drill', { code, body: { drillId, answer } }),
+    contributePreview: (code, { situation, dims }) => ai('contribute', { code, body: { mode: 'preview', situation, dims } }),
+    contributeSave: (code, scenario, hisCompanion, yourCompanion) => ai('contribute', {
       code, body: { mode: 'save', scenario, hisCompanion, yourCompanion },
     }),
+    // 正式網址確認是真人：Turnstile token 換通行證（human.js）。
+    human: (token) => request(fetchImpl, 'human', { body: { token } }),
     // 圖鑑頁「說中我了」：不需要邀請碼。
     resonate: (companionId) => request(fetchImpl, 'count', { body: { kind: 'resonate', key: companionId } }),
     // 走到哪一步、停多久（journey.js，D-015）：只送種類與分級，keepalive 讓關掉網頁時也送得出去。

@@ -21,6 +21,7 @@ import { DIMENSIONS, cleanDims, domainOf, isDimensionShown, isLife, isScenarioRe
 import { MAX_PATH_NOTE, MAX_PATH_PICKS, VALUES, cleanPathInput, getPath, isPathReady } from './self-path.js';
 import { BRAND } from './brand.js';
 import { createJourney } from './journey.js';
+import { createHuman } from './human.js';
 import { illustration } from './illustrations.js';
 import { escapeHtml } from './html.js';
 import {
@@ -35,7 +36,9 @@ import {
   setupFromRecord,
 } from './practice.js';
 
-const api = createApi();
+// 正式網址先確認是真人（human.js，D-014）；預覽與本機不驗證。
+const human = createHuman({ exchange: (token) => api.human(token) });
+const api = createApi(undefined, human);
 const journey = createJourney((kind, key) => { api.journey(kind, key); });
 let storage = null;
 let view = null;
@@ -159,6 +162,7 @@ const PRIVACY = `<section class="privacy" id="pr-privacy" aria-labelledby="pr-pr
   <details><summary>詳細說明</summary>
     <p>只有你主動按「匿名分享」並看過、送出後，才會存下 AI 去掉人名和公司後的改寫版本。</p>
     <p>對練中按「用說的」時，聲音由你的手機或瀏覽器轉成文字（可能經過 Apple 或 Google），本站只收到轉好的文字；每說完一句、離開對練或切到別的 App 時，麥克風就會關閉。想收回麥克風權限，可以到瀏覽器的網站設定。</p>
+    <p>為了擋掉程式大量使用，網站用 Cloudflare Turnstile 確認是真人：通常不用做任何事，偶爾要點一下；它不讀你寫的內容。</p>
     <p>頁面瀏覽次數由詔雲自家的 biz.aixmoment.com 計數，只記頁面路徑與來源，不含練習內容、不用 cookie。</p>
   </details>
 </section>`;

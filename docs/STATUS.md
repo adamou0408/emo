@@ -31,6 +31,8 @@
 
 ## 待同步回 bdinfo
 
+- 2026-12-05 心靈健身房 Turnstile 上線（EM4 完成）；預覽測試金鑰設好（EM5 完成）。
+
 - 2026-12-05 Adam 決定（D-017）：心靈健身房不做美妝內容，「談什麼」加「他評論我的外表或打扮」。EM5 測試金鑰已列進詔雲待辦。
 
 - 2026-12-05 Adam 決定（D-016）：心靈健身房預覽網址不計數；Adam 待辦：在 Anthropic Console 另建測試金鑰，設到 Cloudflare Pages emo-aixmoment 的 Preview `ANTHROPIC_API_KEY`（加密）。
