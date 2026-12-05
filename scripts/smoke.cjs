@@ -593,6 +593,12 @@ const PORT = 5174;
       await page.waitForFunction(() => true);
       await new Promise((r) => setTimeout(r, 300));
       assert.ok([...env.DB.counts.keys()].some((k) => k.endsWith('|resonate|tired')), '「說中我了」應被記下');
+      // 走到哪一步、停多久（D-015）：只記步驟與分級
+      const keys = [...env.DB.counts.keys()];
+      for (const step of ['describe', 'brief', 'chat', 'chat3', 'feedback']) {
+        assert.ok(keys.some((k) => k.endsWith(`|step|${step}`)), `應記下到了 ${step}`);
+      }
+      assert.ok(keys.some((k) => /\|dwell\|describe_(lt1|1to3|3to10|gt10)$/.test(k)), '應記下描述頁停多久');
       await shot('9-companions');
       await noOverflow('圖鑑頁');
       await page.locator('#anger .practice-link').tap();

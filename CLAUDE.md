@@ -22,7 +22,7 @@ AI 扮演對方陪練 → 教練回饋。受眾是職場與生活的成長情境
   - 快速題（`public/src/drills.js`）：對方的一句話 → 主管回一句 → AI 用小夥伴角度解析 → 可轉成完整對練。約 1 分鐘，
     從描述頁「沒有特定要談的事？」進入。這是同一個「練習對話」的短版，不是新功能方向。
   - 累積的資訊只有兩種（`server/store.js`、`server/schema.sql`，Cloudflare D1 綁定名稱 `DB`）：
-    次數（圖鑑「說中我了」、狀況卡的他的小夥伴、回饋的你的小夥伴、做了哪一題快速題、描述頁點選了哪些維度選項）與
+    次數（圖鑑「說中我了」、狀況卡的他的小夥伴、回饋的你的小夥伴、做了哪一題快速題、描述頁點選了哪些維度選項、走到哪一步與停留分級）與
     使用者自願投稿、確認過的情境改寫版（AI 先去掉人名公司，使用者看過改寫版才送出；不存原文、不存 IP）。
   - 沒有綁定 `DB` 時，計數與投稿安靜停用，其他功能照常。
   - **設計新題目的循環**：定期用 Cloudflare D1 API 查詢 `counts`（哪些小夥伴、哪些題目最多）與 `contributions`，
@@ -84,6 +84,7 @@ AI 扮演對方陪練 → 教練回饋。受眾是職場與生活的成長情境
 | 插畫 | `public/src/illustrations.js` | 每個畫面 |
 | 念出回覆、用說的 | `public/src/voice.js` | 對練畫面 |
 | 找到自己的路（在意的事、四條路） | `public/src/self-path.js` | 畫面、提示、驗證、紀錄 |
+| 走到哪一步、停留分級 | `public/src/journey.js` | 畫面計數、後端驗證（`COUNT_KINDS`） |
 | 離線快取清單 | `public/sw.js` 的 `SHELL` | 測試檢查涵蓋 `public/src/` 每個檔案 |
 
 改選項時保留舊 id（它們存在練習紀錄與資料庫裡）。
@@ -176,6 +177,10 @@ AI 扮演對方陪練 → 教練回饋。受眾是職場與生活的成長情境
   SpeechRecognition，`_headers` 改成 `microphone=(self)`）。聲音由手機或瀏覽器轉成文字（可能經過 Apple 或 Google），隱私說明有寫；
   本站只收到文字。兩種模式可切換（`emo.mic.v1`）：「先讓我看」（預設，說完放進輸入框，可「重說」回到說之前的字）與「自動送出」
   （聽錯用「收回這句」）。瀏覽器不支援就不顯示按鈕，鍵盤聽寫仍可用。smoke 用假的 SpeechRecognition（要同時蓋掉有前綴和沒前綴的）。
+- 走到哪一步、停多久（2026-12-05 Adam 選，D-015）：`public/src/journey.js` 是步驟與分級的唯一來源。換畫面時記 `step`（每次造訪每步一次）
+  與上一步的 `dwell`（`<步驟>_lt1|1to3|3to10|gt10`），關網頁時記 `dwell_exit`；對練說到第 3 句記 `step` `chat3`。走 `POST count`（不需邀請碼）。
+  不追蹤是誰、不用 cookie。看漏斗：`SELECT kind, key, SUM(n) n FROM counts WHERE kind IN ('step','dwell','dwell_exit') GROUP BY kind, key ORDER BY kind, n DESC`。
+  iOS 直接滑掉 App 時 `pagehide` 不一定觸發，`dwell_exit` 會偏少，以 `step` 的人數落差為主。
 - 防盜用（2026-12-05 Adam）：`coach.js` 的 `blockedOrigin`：別的網站的網頁（Origin 不同或 `sec-fetch-site: cross-site`）呼叫 API 回 403；
   `emo-aixmoment.pages.dev` 正式網址不給呼叫 API（它不經過 aixmoment.com 的流量規則），預覽分支與本機不受影響。
   擋程式大量呼叫靠 Cloudflare 速率限制與 Turnstile（Adam 建金鑰中，在詔雲待辦）。

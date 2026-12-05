@@ -8,6 +8,7 @@
 import { COMPANION_IDS } from '../public/src/companions.js';
 import { DRILLS } from '../public/src/drills.js';
 import { DIMENSIONS } from '../public/src/scenario.js';
+import { JOURNEY_COUNTS } from '../public/src/journey.js';
 
 export const COUNT_KINDS = {
   resonate: COMPANION_IDS, // 圖鑑頁「說中我了」
@@ -15,6 +16,8 @@ export const COUNT_KINDS = {
   your_companion: COMPANION_IDS, // 回饋標出的「你的小夥伴」
   drill: DRILLS.map((d) => d.id), // 做完的快速題
   // 描述頁點選的情境維度，例如 dim_relation、dim_topic；選項直接取自 scenario.js。
+  // 走到哪一步、每一步停多久（分級），定義在 journey.js（D-015）。
+  ...JOURNEY_COUNTS,
   ...Object.fromEntries(DIMENSIONS.map((d) => [`dim_${d.id}`, d.options.map((o) => o.id)])),
 };
 

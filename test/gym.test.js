@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { handlePractice, parseContribution, parseDrill, MESSAGES } from '../server/coach.js';
-import { recordCount, saveContribution } from '../server/store.js';
+import { isValidCount, recordCount, saveContribution } from '../server/store.js';
 import { COMPANION_IDS } from '../public/src/companions.js';
 import { DRILLS, drillSituation, getDrill, nextDrill } from '../public/src/drills.js';
 import { screen } from '../public/src/practice-safety.js';
@@ -145,4 +145,30 @@ test('狀況卡與回饋自動記下小夥伴的次數（只有 id）', async ()
   assert.equal(countOf(fb.env, 'your_companion', 'anger'), 1);
   const stored = JSON.stringify([...fb.env.DB.counts]);
   assert.ok(!stored.includes('報表'), '次數裡不應有任何使用者文字');
+});
+
+test('走到哪一步、停多久（D-015）：每一步只算一次到達，換畫面記停留分級，關網頁記離開前停多久', async () => {
+  const { createJourney, dwellBucket, JOURNEY_COUNTS } = await import('../public/src/journey.js');
+  const sent = [];
+  let t = 0;
+  const j = createJourney((kind, key) => sent.push(`${kind}:${key}`), () => t);
+  j.enter('intro');
+  j.enter('intro');
+  t = 30_000;
+  j.enter('describe');
+  t += 2 * 60_000;
+  j.enter('brief');
+  j.mark('chat3');
+  j.mark('chat3');
+  t += 12 * 60_000;
+  j.exit();
+  assert.deepEqual(sent, ['step:intro', 'dwell:intro_lt1', 'step:describe', 'dwell:describe_1to3', 'step:brief', 'step:chat3', 'dwell_exit:brief_gt10']);
+  assert.equal(dwellBucket(5 * 60_000), '3to10');
+  // 後端只收 journey.js 定義的種類與分級
+  for (const s of sent) {
+    const [kind, key] = s.split(':');
+    assert.ok(JOURNEY_COUNTS[kind].includes(key), s);
+    assert.equal(isValidCount(kind, key), true, s);
+  }
+  assert.equal(isValidCount('step', 'secret-page'), false);
 });

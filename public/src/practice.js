@@ -140,7 +140,7 @@ export function saveCode(storage, code) {
 
 const NETWORK_MESSAGE = '連不上伺服器，請確認網路後再試一次。';
 
-async function request(fetchImpl, path, { method = 'POST', code, body, signal } = {}) {
+async function request(fetchImpl, path, { method = 'POST', code, body, signal, keepalive = false } = {}) {
   let response;
   try {
     response = await fetchImpl(`/api/practice/${path}`, {
@@ -151,6 +151,7 @@ async function request(fetchImpl, path, { method = 'POST', code, body, signal } 
       },
       body: body ? JSON.stringify(body) : undefined,
       ...(signal ? { signal } : {}),
+      ...(keepalive ? { keepalive: true } : {}),
     });
   } catch {
     if (signal?.aborted) return { ok: false, error: 'aborted', message: '' };
@@ -187,5 +188,7 @@ export function createApi(fetchImpl = (...args) => fetch(...args)) {
     }),
     // 圖鑑頁「說中我了」：不需要邀請碼。
     resonate: (companionId) => request(fetchImpl, 'count', { body: { kind: 'resonate', key: companionId } }),
+    // 走到哪一步、停多久（journey.js，D-015）：只送種類與分級，keepalive 讓關掉網頁時也送得出去。
+    journey: (kind, key) => request(fetchImpl, 'count', { body: { kind, key }, keepalive: true }),
   };
 }

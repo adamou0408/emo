@@ -24,3 +24,4 @@
 | 2026-12-05 | 防盜用（D-014） | lead | single | 高 | 雲端 | XS | 0 | 1 | 1 | blockedOrigin＋測試 | — |
 | 2026-12-05 | 描述頁下方文案與分區（同事試用疑惑） | lead | single | 高 | 雲端 | XS | 0 | 1 | 1 | smoke 2b-describe-bottom 截圖 | — |
 | 2026-12-05 | 隱私說明改成三個重點＋詳細說明 | lead | single | 高 | 雲端 | XS | 0 | 1 | 1 | smoke 1b-privacy 截圖 | — |
+| 2026-12-05 | 走到哪一步與停留分級計數（D-015） | lead | single | 高 | 雲端 | S | 0 | 1 | 1 | journey.js＋漏斗查詢語法寫進 CLAUDE.md | iOS 直接滑掉 App 時 pagehide 不一定觸發，dwell_exit 會偏少 |
