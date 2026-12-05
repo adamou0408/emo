@@ -608,6 +608,31 @@ const PORT = 5174;
       assert.equal(await page.locator('[data-dim="companion"][data-option="anger"]').getAttribute('aria-pressed'), 'true', '應預選小焰');
       assert.equal(new URL(page.url()).search, '', '網址不應留著描述內容');
       await page.locator('#pr-guide').waitFor();
+
+      // 常見情境頁（/situations/）：靜態頁可被搜尋，「用這題開始練」帶好生活組的點選與描述
+      const xml = await page.request.get(`http://localhost:${PORT}/sitemap.xml`);
+      assert.match(xml.headers()['content-type'], /xml/);
+      assert.match(await xml.text(), /<loc>https:\/\/emo\.aixmoment\.com\/situations\/move-out<\/loc>/);
+      await page.goto(`http://localhost:${PORT}/`);
+      await page.locator('.made-by a[href="situations/"]').tap();
+      await page.locator('.situation-links a').first().waitFor();
+      assert.equal(await page.locator('.situation-links a').count(), 14);
+      await noOverflow('常見情境總覽');
+      await shot('10a-situations', true);
+      await page.locator('a[href="/situations/move-out"]').tap();
+      await page.locator('#practice-link').waitFor();
+      assert.match(await page.title(), /跟爸媽說要搬出去住｜/);
+      assert.equal(await page.locator('.say-list li').count(), 3);
+      await noOverflow('情境頁');
+      await shot('10b-situation', true);
+      await page.locator('#practice-link').tap();
+      await page.locator('#pr-situation').waitFor();
+      assert.match(await page.inputValue('#pr-situation'), /搬出去自己住/, '應帶著情境頁的描述進到描述頁');
+      for (const [dim, option] of [['domain', 'life'], ['relation', 'parent'], ['topic', 'choice']]) {
+        assert.equal(await page.locator(`[data-dim="${dim}"][data-option="${option}"]`).getAttribute('aria-pressed'), 'true', `應預選 ${dim}=${option}`);
+      }
+      assert.equal(new URL(page.url()).search, '', '網址不應留著描述內容');
+      await shot('10c-situation-describe', true);
       await ctx.close();
     }
     // 平板與電腦：版面放寬、不橫向捲動，插畫在

@@ -574,3 +574,27 @@ textarea, .code-form input {
   width: max-content; max-width: calc(100vw - 32px);
 }
 .human-check p { margin: 0 0 6px; font-weight: 700; color: var(--ink); }
+
+/* 常見情境頁（/situations/，由 scripts/build-situations.mjs 產生） */
+.situation-card {
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin-top: 12px;
+}
+.situation-card h2 { font-size: 1rem; color: var(--ink-soft); margin: 0 0 6px; }
+.situation-card p { margin: 0 0 8px; }
+.situation-card p:last-child { margin-bottom: 0; }
+.say-list { margin: 0; padding-left: 1.4em; }
+.say-list li { margin: 8px 0 0; overflow-wrap: anywhere; }
+.situation-cta .btn.block { margin-top: 12px; }
+.situation-note { margin-top: 16px; }
+.situation-more { margin-top: 24px; }
+.situation-more h3 { font-size: .95rem; color: var(--ink-soft); margin: 16px 0 4px; }
+.situation-links { list-style: none; margin: 0; padding: 0; }
+.situation-links a { display: block; min-height: 44px; line-height: 1.4; padding: 11px 0; color: var(--link); text-decoration: none; border-bottom: 1px solid var(--line); }
+.situation-index h3:first-child { margin-top: 0; }
+.situation-page { max-width: 720px; margin: 0 auto; }
+.situation-page a.btn { text-align: center; line-height: 44px; text-decoration: none; }
+.situation-page a.btn.ghost { color: var(--ink); }

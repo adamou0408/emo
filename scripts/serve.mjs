@@ -14,6 +14,8 @@ const TYPES = {
   '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.xml': 'application/xml; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
 };
 
 // 把 Node 的請求轉成標準 Request，交給練習室的後端處理（跟 Cloudflare Pages Function 同一份程式）。

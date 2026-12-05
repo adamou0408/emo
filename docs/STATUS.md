@@ -22,6 +22,7 @@
 - **對方不會改變時（D-001）**：A、B、C 已上線；D「找到自己的路」已上線（2026-12-04，規格 docs/specs/self-path.md）。
 
 - **第二輪改善（2026-12-04）**：RWD（平板、電腦）、選項依「跟誰談」換說法、等他回覆時可收回打錯的句子、開場說法複選、每個畫面一張插畫。
+- **常見情境頁（2026-12-06，PR「情境練習頁：一題一頁，可被搜尋」）**：`/situations/` 總覽＋14 題固定網址（職場、生活、年底與過年），每頁有說明、三種開場說法與「用這題開始練」（帶 situation＋domain/relation/topic 進描述頁）；加了 `sitemap.xml`、`robots.txt`，頁尾有「常見情境」。內容在 `scripts/situations-data.mjs`，改完跑 `npm run situations`。
 
 ## 下一步
 - **讓產品變好（Adam 2026-12-03 交給本 repo 的工作階段，用 flywheel 帶）**：先跑 fly-onboard（目的、階段、驗收），再挑改進項目。「好」的標準是使用者練完真的去談、談得比較好，不是使用次數。
@@ -30,6 +31,8 @@
   - Adam 的定位決定在 bdinfo 決策單（q-emo-position、q-emo-cost、q-emo-cap-hit 12-10 逾期照建議做），結果由 bdinfo 主工作階段寫回本檔。
 
 ## 待同步回 bdinfo
+
+- 2026-12-06 心靈健身房加了 14 個常見情境頁（/situations/）與 sitemap，可被搜尋、可一對一傳連結；上線後可到 Google Search Console 提交 sitemap（Adam 待辦候選）。
 
 - 2026-12-05 EM2：贊助頁 https://portaly.cc/aixmoment（公司共用），金流審核中；通過後 Adam 說一聲再填進 emo 的 donateUrl。
 
