@@ -23,6 +23,7 @@ import { BRAND } from './brand.js';
 import { createJourney } from './journey.js';
 import { createHuman } from './human.js';
 import { illustration } from './illustrations.js';
+import { saveCarryImage } from './carry-image.js';
 import { escapeHtml } from './html.js';
 import {
   addPathRecord,
@@ -528,6 +529,8 @@ function carryHtml(carry, { withId = true } = {}) {
       <p class="hint">談之前看一眼就好，用你自己的話說。</p>
       <div class="carry-lines">${line('開場可以說', carry.opener)}${line('如果他說', carry.ifHe)}${line('你可以接', carry.youSay)}</div>
       <button type="button" class="btn ghost block" data-act="copy-carry">複製這三句</button>
+      <button type="button" class="btn ghost block" data-act="save-carry">存成圖片</button>
+      <p class="hint carry-note">圖片裡有你寫的內容，分享前看一眼。</p>
     </section>`;
 }
 
@@ -1029,14 +1032,19 @@ async function finish() {
   rerender({ scroll: true });
 }
 
+// 小抄的三句：[{ label, text }]
+function carryItems(card) {
+  return [...card.querySelectorAll('[data-carry]')].map((p) => {
+    const label = p.querySelector('span')?.textContent ?? '';
+    return { label, text: p.textContent.slice(label.length) };
+  });
+}
+
 // 複製小抄：不重畫、不送任何計數。不支援剪貼簿時改成選取文字，讓使用者自己長按複製。
 async function copyCarry(button) {
   const card = button.closest('.carry');
   if (!card) return;
-  const text = [...card.querySelectorAll('[data-carry]')].map((p) => {
-    const label = p.querySelector('span')?.textContent ?? '';
-    return `${label}：${p.textContent.slice(label.length)}`;
-  }).join('\n');
+  const text = carryItems(card).map((it) => `${it.label}：${it.text}`).join('\n');
   try {
     if (!navigator.clipboard?.writeText) throw new Error('no clipboard');
     await navigator.clipboard.writeText(text);
@@ -1045,6 +1053,19 @@ async function copyCarry(button) {
     const lines = card.querySelector('.carry-lines');
     if (lines) window.getSelection()?.selectAllChildren(lines);
     button.textContent = '已選取，長按就能複製';
+  }
+}
+
+// 存成圖片（carry-image.js）：在瀏覽器畫，不上傳、不送任何計數。能分享檔案就開分享，不行就下載 PNG。
+async function saveCarry(button) {
+  const card = button.closest('.carry');
+  if (!card) return;
+  try {
+    const result = await saveCarryImage(carryItems(card));
+    if (result === 'shared') button.textContent = '已分享';
+    else if (result === 'downloaded') button.textContent = '已存成圖片';
+  } catch {
+    button.textContent = '這台裝置存不了圖片，可以改用複製';
   }
 }
 
@@ -1139,6 +1160,7 @@ export function handlePracticeClick(event) {
     rerender({ focus: `[data-act="opener"][data-index="${index}"]` });
   }
   else if (act === 'copy-carry') copyCarry(target);
+  else if (act === 'save-carry') saveCarry(target);
   else if (act === 'drill' || act === 'drill-next') startDrill();
   else if (act === 'path') {
     ps.path = { companions: [], values: [], note: '', result: null };
