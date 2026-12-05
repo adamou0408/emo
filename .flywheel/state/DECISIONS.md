@@ -20,3 +20,4 @@
 | D-013 | 2026-12-05 | A | 心靈健身房的商業模式（開放、收費、贊助、商業合作、顧問）交給 biz 主線負責；emo 工作階段只負責產品本身 | 商業決策集中在 biz 主線 | Adam | 是 | — | docs/handoff/business-model.md |
 | D-014 | 2026-12-05 | A | 防盜用：API 拒絕別的網站的網頁呼叫；pages.dev 正式網址不給呼叫 API；之後加 Cloudflare Turnstile（Adam 建金鑰） | API 開放無門檻，被灌爆時花費上限會讓整站停擺 | Adam | 是 | CLAUDE.md「急的話用 pages.dev 網址」 | coach.js blockedOrigin |
 | D-015 | 2026-12-05 | A | 記錄使用者走到哪一步、每一步停多久（分級：1 分鐘內／1–3／3–10／10 分鐘以上）與離開網頁前停在哪一步；只記次數，不追蹤是誰、不用 cookie、不含寫的字。不做個人完整路徑 | 想知道大家在哪裡放棄；同事試用回饋太少 | Adam | 是 | 產品原則「伺服器只存次數與投稿」：仍是次數，隱私重點同步加一句 | public/src/journey.js、server/store.js |
+| D-016 | 2026-12-05 | A | 真實 AI 測試改在預覽網址做：預覽分支不計數、不收投稿；Preview 環境放一把另建的測試金鑰（Adam 設） | 測試數據不混進正式資料庫，測試花費分開看 | Adam | 是 | — | coach.js isPreviewHost |

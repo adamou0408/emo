@@ -994,7 +994,14 @@ export function blockedOrigin(request) {
   return '';
 }
 
+// 預覽分支（<分支>.emo-aixmoment.pages.dev）是測試用：不計數、不收投稿，測試的數據不混進正式資料庫（2026-12-05 Adam 選 A）。
+export function isPreviewHost(request) {
+  const host = new URL(request.url).hostname;
+  return host !== PAGES_DEV_HOST && host.endsWith(`.${PAGES_DEV_HOST}`);
+}
+
 export async function handlePractice(request, env = {}, action, { makeClient = createClient } = {}) {
+  if (isPreviewHost(request)) env = { ...env, DB: undefined };
   try {
     if (action === 'status') {
       if (request.method !== 'GET') return json(405, errorBody('method', MESSAGES.badRequest));
