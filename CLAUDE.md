@@ -162,7 +162,8 @@ AI 扮演對方陪練 → 教練回饋。受眾是職場與生活的成長情境
 
 ## 開發注意事項（各工作階段累積的經驗）
 
-- Preview 和 Production 的環境變數是分開設的（目前 Preview 沒有 `ANTHROPIC_API_KEY`、`ACCESS_CODE`，所以預覽網址無法真的對練）。
+- Preview 和 Production 的環境變數是分開設的。2026-12-05 Adam 選 A：Preview 放一把測試用的 `ANTHROPIC_API_KEY`（Console 裡另一把，花費分開看），
+  真實 AI 的測試在預覽網址做，不在正式網站做；預覽分支（`*.emo-aixmoment.pages.dev`）不計數、不收投稿（`coach.js` 的 `isPreviewHost`）。
   改完要重新部署才生效。給預覽網址前先打 `/api/practice/status` 看 `ready`、`missing`。
 - 等部署時不要用 sleep 輪詢；用 until 迴圈查部署狀態，條件是 `latest_stage` 為 deploy/success 或 failure。
 - smoke 裡故意用錯的邀請碼會在 console 留一筆 401，console 錯誤過濾要排除 `status of 401`。

@@ -31,6 +31,8 @@
 
 ## 待同步回 bdinfo
 
+- 2026-12-05 Adam 決定（D-016）：心靈健身房預覽網址不計數；Adam 待辦：在 Anthropic Console 另建測試金鑰，設到 Cloudflare Pages emo-aixmoment 的 Preview `ANTHROPIC_API_KEY`（加密）。
+
 - 2026-12-05 Adam 決定（D-015）：心靈健身房記錄每一步人數與停留分級（只算次數、不追蹤是誰），用來看大家在哪裡放棄。
 
 - 2026-12-03 Adam 決定（D-001）：心靈健身房擴大到「對方不會改變時，找到自己的路」，第二個流程（D）先寫規格。

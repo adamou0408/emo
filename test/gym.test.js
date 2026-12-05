@@ -172,3 +172,16 @@ test('走到哪一步、停多久（D-015）：每一步只算一次到達，換
   }
   assert.equal(isValidCount('step', 'secret-page'), false);
 });
+
+test('預覽分支不計數、不收投稿，正式網址照常（2026-12-05）', async () => {
+  const env = { DB: createMockD1() };
+  const post = (host) => handlePractice(new Request(`https://${host}/api/practice/count`, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'step', key: 'intro' }),
+  }), env, 'count');
+  assert.equal((await (await post('claude-x.emo-aixmoment.pages.dev')).json()).stored, false);
+  assert.equal(env.DB.counts.size, 0);
+  const status = await handlePractice(new Request('https://claude-x.emo-aixmoment.pages.dev/api/practice/status'), env, 'status');
+  assert.equal((await status.json()).contribute, false, '預覽不顯示投稿');
+  assert.equal((await (await post('emo.aixmoment.com')).json()).stored, true);
+  assert.equal(env.DB.counts.size, 1);
+});
