@@ -328,6 +328,9 @@ textarea, .code-form input {
   background: var(--surface); border: 2px dashed var(--line); border-radius: 16px;
 }
 .drill-entry span { color: var(--ink-soft); font-size: .9rem; }
+.alt-entries { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+.alt-title { font-size: .95rem; color: var(--ink-soft); margin: 0; }
+.alt-entries .drill-entry { margin-top: 10px; }
 .drill-line { margin-bottom: 8px; }
 .contribute { border-style: dashed; }
 .contribute.compact { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }

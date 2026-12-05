@@ -22,3 +22,4 @@
 | 2026-12-05 | 商業合作聯絡入口（D-010） | lead | single | 高 | 雲端 | XS | 0 | 1 | 1 | brand.js salesEmail＋site.test 檢查頁尾一致 | — |
 | 2026-12-05 | 對方扮演研究（16 位模擬使用者）→ 扮演規則、難度、選項（D-011） | lead＋3 agents | multi | 高 | 雲端 | M | 0 | 1 | 1 | 研究在 scratchpad persona/；LEVEL_TEXT 可延伸 | 模擬只照規則推演，真實模型效果要上線後驗 |
 | 2026-12-05 | 防盜用（D-014） | lead | single | 高 | 雲端 | XS | 0 | 1 | 1 | blockedOrigin＋測試 | — |
+| 2026-12-05 | 描述頁下方文案與分區（同事試用疑惑） | lead | single | 高 | 雲端 | XS | 0 | 1 | 1 | smoke 2b-describe-bottom 截圖 | — |

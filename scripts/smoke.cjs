@@ -150,6 +150,12 @@ const PORT = 5174;
       assert.equal(await page.locator('.dimension:not(.domain-switch) [aria-pressed="true"]').count(), 0, '全部重選後沒有選項');
       assert.equal(await page.locator('#pr-dims-clear').count(), 0, '沒有選項時不顯示重選');
       assert.ok(await page.locator('#pr-brief').isDisabled());
+      // 還不能按時說清楚要先做什麼；另外兩種練法放在有標題的區塊（同事試用：第一次看會疑惑）
+      assert.match(await page.locator('#pr-ready-hint').textContent(), /這個按鈕就能按/);
+      assert.match(await page.locator('#pr-alt-title').textContent(), /換個方式練/);
+      assert.equal(await page.locator('.alt-entries .drill-entry').count(), 2);
+      await page.locator('#pr-alt-title').scrollIntoViewIfNeeded();
+      await shot('2b-describe-bottom');
       // 生活組（D-002）：選項換成家人、伴侶、孩子……，不問工作類型，沒有快速題
       await pick('domain', 'life');
       assert.equal(await page.locator('.dimension').count(), 6, '生活組不問工作類型');
