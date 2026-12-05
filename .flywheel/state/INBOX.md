@@ -55,3 +55,4 @@
 - 2026-12-05 Adam： 加外表或打扮這個選項（D-017）
 - 2026-12-05 Adam： EM4 完成：Turnstile 網站金鑰已給、密鑰放 Production 的 TURNSTILE_SECRET_KEY。請接上驗證並部署；小工具主機只有 emo.aixmoment.com，預覽網址要跳過驗證。EM5 也好了，預覽 status 回 ready: true。
 - 2026-12-05 Adam： EM2：贊助頁是 https://portaly.cc/aixmoment（公司共用），金流審核中，通過前 donateUrl 先留空。
+- 2026-12-05 Adam： 手機試過了，OK（Turnstile 正式網址實測通過）
