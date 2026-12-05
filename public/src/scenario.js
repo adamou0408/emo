@@ -46,18 +46,23 @@ export const DIMENSIONS = [
       { id: 'delivery', label: '進度與交付', labels: { boss: '回報我的進度與交付', client: '交期與交付' }, domain: 'work' },
       { id: 'performance', label: '表現與回饋', labels: { boss: '我的表現與考核', peer: '合作上的回饋', client: '對服務的意見' }, domain: 'work' },
       { id: 'workload', label: '分工與資源', labels: { boss: '我的工作量與資源', client: '需求範圍與分工' }, domain: 'work' },
+      // 2026-12-05 模擬使用者研究（D-011）補的選項
+      { id: 'schedule', label: '請假與排班', only: ['report', 'boss', 'peer', 'other'], domain: 'work' },
+      { id: 'payment', label: '價格、收款或付款', only: ['client', 'other'], domain: 'work' },
       // 生活組（D-002）
       { id: 'confess', label: '表白或約對方出去', only: ['partner', 'someone'], domain: 'life' },
       { id: 'teen', label: '手機、功課或交友', labels: { child: '他的手機、功課或交友' }, only: ['child'], domain: 'life' },
       { id: 'chores', label: '家事與分工', only: ['parent', 'partner', 'family', 'someone'], domain: 'life' },
-      { id: 'money', label: '錢的事', only: ['parent', 'partner', 'family', 'friend', 'someone'], domain: 'life' },
+      { id: 'money', label: '錢的事', only: ['parent', 'partner', 'child', 'family', 'friend', 'someone'], domain: 'life' },
+      { id: 'study', label: '升學或選組', labels: { child: '他的升學或選組' }, only: ['parent', 'child', 'family'], domain: 'life' },
+      { id: 'decision', label: '家裡的決定（搬家、轉學、照顧安排）', only: ['parent', 'partner', 'child', 'family'], domain: 'life' },
       { id: 'worry', label: '擔心他的狀況', labels: { parent: '擔心爸媽的身體或生活' }, domain: 'life' },
       { id: 'choice', label: '我的人生決定（感情、工作、搬家）', only: ['parent', 'partner', 'family', 'friend', 'someone'], domain: 'life' },
       { id: 'feelings', label: '說出我一直沒說的感受', domain: 'life' },
       { id: 'conflict', label: '衝突或誤會', labels: { partner: '吵架或誤會', child: '吵架或誤會', parent: '吵架或誤會', family: '吵架或誤會', friend: '吵架或誤會' } },
       { id: 'career', label: '薪資、升遷或去留', labels: { report: '他的薪資、升遷或去留', boss: '我的薪資或升遷' }, only: ['report', 'boss', 'other'], domain: 'work' },
       { id: 'boundary', label: '拒絕或設界線' },
-      { id: 'recognition', label: '肯定與好消息', labels: { boss: '分享我的成果與好消息', client: '分享好消息', child: '肯定他的努力' }, domain: 'work' },
+      { id: 'recognition', label: '肯定與好消息', labels: { boss: '分享我的成果與好消息', client: '分享好消息', child: '肯定他的努力' } },
       // 對方不會改變時，選擇自己的路（2026-12-03 Adam 決定，C）
       { id: 'move', label: '我想提轉調或離開', only: ['boss', 'other'], domain: 'work' },
       { id: 'apology', label: '我想道歉', domain: 'life' },
@@ -73,6 +78,8 @@ export const DIMENSIONS = [
       { id: 'ops', label: '營運・製造' },
       { id: 'admin', label: '行政・財務・人資' },
       { id: 'creative', label: '設計・行銷・內容' },
+      { id: 'care', label: '醫療・照護' },
+      { id: 'retail', label: '餐飲・零售・服務' },
       { id: 'other', label: '其他' },
     ],
   },
@@ -93,6 +100,16 @@ export const DIMENSIONS = [
       { id: 'heard', label: '把話說出口，結果我都接受', domain: 'life' },
       // 不再把目標放在讓對方改變（2026-12-03 Adam 決定，B）
       { id: 'selfcare', label: '不再期待他改變，守住我的界線' },
+    ],
+  },
+  {
+    // 難度（2026-12-05 Adam 選，D-011）：沒選就是「一般」。只影響 AI 扮演的對方多快鬆動，不影響回饋的標準。
+    id: 'level',
+    question: '想練多難的？',
+    options: [
+      { id: 'easy', label: '好說話，先暖身' },
+      { id: 'normal', label: '一般' },
+      { id: 'hard', label: '很難談，像本人' },
     ],
   },
 ];

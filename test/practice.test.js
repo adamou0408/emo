@@ -28,10 +28,10 @@ const BRIEF = {
 const SETUP = { situation: '他負責的報表晚了一週', dims: { relation: 'report', topic: 'delivery' }, brief: BRIEF };
 
 test('情境維度是單一事實來源：每個維度與選項 id 不重複，小夥伴選項來自 companions.js', () => {
-  assert.deepEqual(DIMENSIONS.map((d) => d.id), ['domain', 'relation', 'topic', 'work', 'companion', 'goal']);
+  assert.deepEqual(DIMENSIONS.map((d) => d.id), ['domain', 'relation', 'topic', 'work', 'companion', 'goal', 'level']);
   assert.deepEqual(REQUIRED_DIMENSIONS, ['relation', 'topic']);
   for (const d of DIMENSIONS) {
-    assert.ok(d.question && d.options.length >= (d.id === 'domain' ? 2 : 4), d.id);
+    assert.ok(d.question && d.options.length >= (['domain', 'level'].includes(d.id) ? 2 : 4), d.id);
     assert.equal(new Set(d.options.map((o) => o.id)).size, d.options.length, d.id);
     for (const o of d.options) assert.ok(o.label, `${d.id}.${o.id}`);
   }
