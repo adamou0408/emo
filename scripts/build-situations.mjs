@@ -38,6 +38,7 @@ function head({ title, description, path, type = 'website' }) {
   <meta property="og:title" content="${attr(title)}">
   <meta property="og:description" content="${attr(description)}">
   <meta property="og:url" content="${url}">
+  <meta property="og:image" content="${ORIGIN}/icons/icon-512.png">
   <meta name="twitter:card" content="summary">
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">

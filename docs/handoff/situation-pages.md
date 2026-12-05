@@ -7,4 +7,5 @@
 - 練習連結：`/?situation=…&domain=…&relation=…&topic=…`。`practice-view.js` 的 `scenarioFromUrl` 改成也讀 domain、relation、topic（各自驗證，最後 `keepShownDims`），生活組題目才不會被當成職場。
 - 入口：首頁頁尾「常見情境」。網址形式：總覽 `/situations/`、單題 `/situations/<slug>`（canonical 用這個形式）。
 - 建議主工作階段在 CLAUDE.md 的 SSOT 表加一列：「常見情境頁｜`scripts/situations-data.mjs`｜情境頁、sitemap」。
-- 沒做：og:image（目前沒有分享圖）、結構化資料（FAQ schema）、Search Console 提交（要 Adam 帳號）。
+- og:image 先用 /icons/icon-512.png（LINE 預覽會是方形圖示）。
+- 沒做：專屬分享圖、結構化資料（FAQ schema）、Search Console 提交（要 Adam 帳號）。
