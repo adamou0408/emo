@@ -84,6 +84,16 @@ export function initPractice(viewEl, store) {
   ps.voiceOn = loadVoiceOn(storage);
   ps.micMode = loadMicMode(storage);
   onVoicesReady(() => { if (ps.step === 'chat') rerender(); });
+  // 網頁不能自己收回已經允許的麥克風權限，但可以在合理的時候把麥克風關掉，手機上的麥克風指示燈就會熄：
+  // 切到別的 App、鎖螢幕、關掉分頁時，停止收音與念出聲音（離開對練與開始看回饋時也會關，見 goStep、finish）。
+  const release = () => {
+    if (!ps.micStop) return stopSpeaking();
+    stopMic();
+    stopSpeaking();
+    if (ps.step === 'chat') rerender();
+  };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') release(); });
+  window.addEventListener('pagehide', release);
   const fromUrl = scenarioFromUrl(window.location.search);
   if (fromUrl.situation || Object.keys(fromUrl.dims).length) {
     ps.situation = fromUrl.situation;
@@ -137,7 +147,7 @@ const PRIVACY = `<p class="privacy" id="pr-privacy">隱私說明：你寫的內�
 練習紀錄（狀況、狀況卡和回饋）只存在這台裝置的瀏覽器，不會上傳；逐字稿不會被保存。
 為了設計更好的練習題，網站只統計次數（例如哪位情緒小夥伴最常出現），不含你寫的任何文字；
 只有你主動選擇「匿名貢獻給題庫」並確認後，才會存下 AI 去掉人名公司後的改寫版本。
-在對練中按「用說的」時，聲音由你的手機或瀏覽器轉成文字（可能經過 Apple 或 Google），本站只收到轉好的文字。
+在對練中按「用說的」時，聲音由你的手機或瀏覽器轉成文字（可能經過 Apple 或 Google），本站只收到轉好的文字；每說完一句、離開對練或切到別的 App 時，麥克風就會關閉。想收回麥克風權限，可以到瀏覽器的網站設定。
 頁面瀏覽次數由詔雲自家的 biz.aixmoment.com 計數，只記頁面路徑與來源，不含練習內容、不用 cookie。</p>`;
 
 function noticeHtml() {
@@ -928,6 +938,7 @@ async function contribute(mode) {
 
 async function finish() {
   if (ps.busy || turnsUsed() === 0) return;
+  stopMic();
   ps.busy = 'feedback';
   ps.notice = null;
   rerender({ scroll: true });
